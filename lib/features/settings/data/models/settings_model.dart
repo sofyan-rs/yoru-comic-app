@@ -35,6 +35,8 @@ class SettingsModel {
     this.translateScript = 'auto',
     this.translateUppercase = true,
     this.translateFontPath = '',
+    this.translateMode = 'chapter',
+    this.translateAskEachChapter = false,
   });
 
   factory SettingsModel.fromEntity(AppSettings e) => SettingsModel(
@@ -66,6 +68,8 @@ class SettingsModel {
     translateScript: e.translateScript,
     translateUppercase: e.translateUppercase,
     translateFontPath: e.translateFontPath,
+    translateMode: e.translateMode,
+    translateAskEachChapter: e.translateAskEachChapter,
   );
 
   factory SettingsModel.fromJson(Map<String, dynamic> json) =>
@@ -117,6 +121,8 @@ class SettingsModel {
   final String translateScript;
   final bool translateUppercase;
   final String translateFontPath;
+  final String translateMode;
+  final bool translateAskEachChapter;
 
   Map<String, dynamic> toJson() => _$SettingsModelToJson(this);
 
@@ -149,5 +155,7 @@ class SettingsModel {
     translateScript: translateScript,
     translateUppercase: translateUppercase,
     translateFontPath: translateFontPath,
+    translateMode: translateMode,
+    translateAskEachChapter: translateAskEachChapter,
   );
 }

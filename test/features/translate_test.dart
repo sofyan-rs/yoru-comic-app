@@ -15,6 +15,7 @@ import 'package:yoru/features/translate/data/ocr/db_postprocess.dart';
 import 'package:yoru/features/translate/data/ocr/onnx_patch.dart';
 import 'package:yoru/features/translate/data/ocr/page_slices.dart';
 import 'package:yoru/features/translate/data/ocr/text_grouping.dart';
+import 'package:yoru/features/translate/domain/entities/glossary.dart';
 import 'package:yoru/features/translate/domain/entities/page_translation.dart';
 import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 import 'package:yoru/features/translate/presentation/widgets/translated_page.dart';
@@ -249,6 +250,38 @@ void main() {
         throwsFormatException,
       );
     });
+  });
+
+  test('a request carries the glossary before the context and texts', () {
+    final message = userMessage(
+      ['ミーナ!', 'ああ'],
+      context: ['Halo.'],
+      glossary: const [
+        GlossaryEntry(source: 'ミーナ', target: 'Mina', note: 'perempuan'),
+        GlossaryEntry(source: 'アデル', target: 'Adel'),
+      ],
+    );
+    expect(
+      message,
+      '{"glossary":{"ミーナ":"Mina (perempuan)","アデル":"Adel"},'
+      '"before":["Halo."],"texts":{"1":"ミーナ!","2":"ああ"}}',
+    );
+    expect(userMessage(['A']), '{"texts":{"1":"A"}}');
+  });
+
+  test('parseTerms reads the terms, leaving out incomplete ones', () {
+    expect(
+      parseTerms(
+        'Sure:\n```json\n{"terms": [{"source": "ミーナ", "target": "Mina", '
+        '"note": "girl"}, {"source": "x"}, {"source": " アデル ", '
+        '"target": "Adel"}]}\n```',
+      ).map((e) => '${e.source}=${e.target}:${e.note}'),
+      ['ミーナ=Mina:girl', 'アデル=Adel:'],
+    );
+    expect(parseTerms('[]'), isEmpty);
+    expect(parseTerms('{"terms": []}'), isEmpty);
+    expect(() => parseTerms('none'), throwsFormatException);
+    expect(glossaryPrompt('Indonesian', comic: 'X'), contains('"X"'));
   });
 
   test('translatePrompt carries the style, the comic and the notes', () {

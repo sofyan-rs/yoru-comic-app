@@ -9,6 +9,7 @@ import 'package:yoru/core/constants/texts.dart';
 import 'package:yoru/core/di/register_module.dart';
 import 'package:yoru/core/error/exceptions.dart';
 import 'package:yoru/features/translate/data/device/mlkit_translation.dart';
+import 'package:yoru/features/translate/domain/entities/glossary.dart';
 import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 
 /// Translates the text read off a page through an OpenAI-compatible
@@ -17,11 +18,22 @@ import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 abstract interface class LlmTranslator {
   /// [texts] (a page's balloons in reading order) translated, one for each
   /// and in the same order; empty for one that is no real text. [context]:
-  /// the last translated lines of the page before.
+  /// the last translated lines of the page before; [glossary]: how names
+  /// and terms in them are translated.
   Future<List<String>> translate(
     List<String> texts, {
     required TranslatorConfig config,
     List<String> context = const [],
+    List<GlossaryEntry> glossary = const [],
+  });
+
+  /// The names and terms in [texts] (a chapter's, or part of one) that
+  /// [known] has not got, with how to write them in the target language:
+  /// a glossary for the next requests.
+  Future<List<GlossaryEntry>> findTerms(
+    List<String> texts, {
+    required TranslatorConfig config,
+    List<GlossaryEntry> known = const [],
   });
 }
 
@@ -88,6 +100,7 @@ class LlmTranslatorImpl implements LlmTranslator {
     List<String> texts, {
     required TranslatorConfig config,
     List<String> context = const [],
+    List<GlossaryEntry> glossary = const [],
   }) async {
     if (texts.isEmpty) return const [];
     if (config.mlKit) {
@@ -99,7 +112,7 @@ class LlmTranslatorImpl implements LlmTranslator {
         throw ServerException('ML Kit: ${e.message}');
       }
     }
-    final first = await _ask(texts, config, context);
+    final first = await _ask(texts, config, context, glossary);
     final missing = [
       for (var i = 0; i < texts.length; i++)
         if (first[i] == null) i,
@@ -112,6 +125,7 @@ class LlmTranslatorImpl implements LlmTranslator {
       [for (final i in missing) texts[i]],
       config,
       context,
+      glossary,
     );
     for (final (n, i) in missing.indexed) {
       first[i] = again[n];
@@ -125,21 +139,65 @@ class LlmTranslatorImpl implements LlmTranslator {
     List<String> texts,
     TranslatorConfig config,
     List<String> context,
+    List<GlossaryEntry> glossary,
   ) async {
+    final content = await _chat(
+      config,
+      system: translatePrompt(
+        config.language,
+        comic: config.comic,
+        notes: config.notes,
+      ),
+      user: userMessage(texts, context: context, glossary: glossary),
+      what: '${texts.length} texts',
+    );
+    try {
+      return parseAnswer(content, texts.length);
+    } on FormatException catch (e) {
+      debugPrint('Translate: unreadable answer: $content');
+      throw ServerException('Unreadable answer from the model: ${e.message}');
+    }
+  }
+
+  @override
+  Future<List<GlossaryEntry>> findTerms(
+    List<String> texts, {
+    required TranslatorConfig config,
+    List<GlossaryEntry> known = const [],
+  }) async {
+    if (texts.isEmpty || config.mlKit) return const [];
+    final content = await _chat(
+      config,
+      system: glossaryPrompt(config.language, comic: config.comic),
+      user: jsonEncode({
+        if (known.isNotEmpty) 'known': [for (final e in known) e.source],
+        'texts': texts,
+      }),
+      what: 'glossary of ${texts.length} texts',
+    );
+    try {
+      return parseTerms(content);
+    } on FormatException catch (e) {
+      debugPrint('Translate: unreadable glossary: $content');
+      throw ServerException('Unreadable answer from the model: ${e.message}');
+    }
+  }
+
+  /// The answer to one chat request: [system] instructions, then [user]'s
+  /// message; [what] it was, for the log.
+  Future<String> _chat(
+    TranslatorConfig config, {
+    required String system,
+    required String user,
+    required String what,
+  }) async {
     final watch = Stopwatch()..start();
     final body = {
       'model': config.model,
       'temperature': 0.2,
       'messages': [
-        {
-          'role': 'system',
-          'content': translatePrompt(
-            config.language,
-            comic: config.comic,
-            notes: config.notes,
-          ),
-        },
-        {'role': 'user', 'content': _userMessage(texts, context)},
+        {'role': 'system', 'content': system},
+        {'role': 'user', 'content': user},
       ],
     };
     final server = '${config.baseUrl}|${config.model}';
@@ -167,19 +225,14 @@ class LlmTranslatorImpl implements LlmTranslator {
     final data = response.data;
     debugPrint(
       'Translate: ${config.model} answered in ${watch.elapsedMilliseconds} ms '
-      '(${texts.length} texts, usage '
+      '($what, usage '
       '${data is Map ? jsonEncode(data['usage']) : '?'})',
     );
     final content = _content(response.data);
     if (content == null) {
       throw const ServerException('The model sent no answer');
     }
-    try {
-      return parseAnswer(content, texts.length);
-    } on FormatException catch (e) {
-      debugPrint('Translate: unreadable answer: $content');
-      throw ServerException('Unreadable answer from the model: ${e.message}');
-    }
+    return content;
   }
 
   /// `choices[0].message.content`, as a string or a list of text parts.
@@ -271,8 +324,19 @@ String _short(String text) =>
 
 /// The texts of a page as the model gets them: by number, so one it merges
 /// or skips cannot shift the others into the wrong balloons; with the page
-/// before's last lines as context.
-String _userMessage(List<String> texts, List<String> context) => jsonEncode({
+/// before's last lines as context, and the [glossary] entries they use (a
+/// note in brackets after the translation).
+@visibleForTesting
+String userMessage(
+  List<String> texts, {
+  List<String> context = const [],
+  List<GlossaryEntry> glossary = const [],
+}) => jsonEncode({
+  if (glossary.isNotEmpty)
+    'glossary': {
+      for (final e in glossary)
+        e.source: e.note.isEmpty ? e.target : '${e.target} (${e.note})',
+    },
   if (context.isNotEmpty) 'before': context,
   'texts': {for (final (i, t) in texts.indexed) '${i + 1}': t},
 });
@@ -314,9 +378,44 @@ String translatePrompt(
   final style = _styles[language.toLowerCase()];
   return '''
 Translate comic text (manga, manhwa, manhua) into $language like a good fan translation: natural, spoken $language, not word for word.${comic.isEmpty ? '' : '\nThe comic: "$comic".'}
-Input: {"before": [...], "texts": {"1": "...", ...}}. "texts": balloons, captions and signs in reading order (one page or a few), read by OCR, so letters may be misread, words run together ("YOUREHUGE") or a balloon cut short: translate what is there, fixing obvious mistakes. "before": lines translated just before, for consistent names, address and tone; do not translate them.
+Input: {"glossary": {...}, "before": [...], "texts": {"1": "...", ...}}. "texts": balloons, captions and signs in reading order (one page or a few), read by OCR, so letters may be misread, words run together ("YOUREHUGE") or a balloon cut short: translate what is there, fixing obvious mistakes. "glossary": how to write names and terms, always as given (a note in brackets is for you, not the translation). "before": lines translated just before, for consistent names, address and tone; do not translate them.
 One translation per number: never merge or split. Keep it short, keep each speaker's tone, keep names as they are. Spoken sounds (ah, ugh) are dialogue; sound effects drawn in the art (BOOM, 쾅) get "".${style == null ? '' : '\n$style'}${notes.isEmpty ? '' : '\nThe reader asks: $notes'}
 Reply with JSON only: {"1": "...", ...}, every number. "" only for what clearly is not story (noise, page number, watermark, credits, cover title, plugs); when in doubt, translate.''';
+}
+
+/// Instructions for [LlmTranslator.findTerms]: the names and terms of a
+/// chapter not in the glossary yet, and how to write them.
+@visibleForTesting
+String glossaryPrompt(String language, {String comic = ''}) =>
+    '''
+You keep the glossary for a fan translation of a comic (manga, manhwa, manhua) into $language.${comic.isEmpty ? '' : '\nThe comic: "$comic".'}
+Input: {"known": [...], "texts": [...]}. "texts": balloons and captions of a chapter, read by OCR (letters may be misread). "known": terms already in the glossary.
+List the proper names in "texts" that are not in "known": characters, places, groups, skills and spells, titles, made-up words. Give each as written in the texts ("source") and as it should be written in $language ("target"): names romanized the way fans write them (Japanese in Hepburn, Korean in Revised Romanization, Chinese in pinyin), titles and terms translated. Add a short "note" when it helps (who it is, their gender). Leave out ordinary words, sound effects and anything misread past recognition.
+Reply with JSON only: {"terms": [{"source": "...", "target": "...", "note": "..."}]}, or {"terms": []}.''';
+
+/// The terms in the model's answer to [glossaryPrompt]: `{"terms": [...]}`
+/// or a bare list of `{"source", "target", "note"}`; entries missing a
+/// source or target are left out.
+///
+/// Throws [FormatException] when no JSON is found.
+@visibleForTesting
+List<GlossaryEntry> parseTerms(String content) {
+  var json = _extractJson(content);
+  if (json is Map) json = json['terms'];
+  if (json is! List) return const [];
+  return [
+    for (final t in json)
+      if (t is Map &&
+          t['source'] is String &&
+          t['target'] is String &&
+          (t['source'] as String).trim().isNotEmpty &&
+          (t['target'] as String).trim().isNotEmpty)
+        GlossaryEntry(
+          source: (t['source'] as String).trim(),
+          target: (t['target'] as String).trim(),
+          note: t['note'] is String ? (t['note'] as String).trim() : '',
+        ),
+  ];
 }
 
 /// How dialogue reads naturally, per target language.

@@ -1705,6 +1705,103 @@ class AppLocalizationsId extends AppLocalizations {
   String get translateChapterAgain => 'Terjemahkan ulang chapter';
 
   @override
+  String get translateMode => 'Terjemahkan per';
+
+  @override
+  String get translateModeChapter => 'Chapter';
+
+  @override
+  String get translateModePage => 'Halaman';
+
+  @override
+  String get translateModeChapterHint =>
+      'Satu chapter sekaligus, mulai dari halaman yang sedang dibuka. Nama dan istilah masuk ke glosarium komik ini, jadi tetap sama di setiap chapter.';
+
+  @override
+  String get translateModePageHint =>
+      'Hanya halaman di sekitar yang sedang dibaca, sambil jalan. Lebih hemat token, tapi nama bisa berbeda antarhalaman.';
+
+  @override
+  String get translateAskEachChapter => 'Tanya sebelum tiap chapter';
+
+  @override
+  String get translateAskEachChapterHint =>
+      'Kalau mati, hanya ditanya sekali saat terjemahan dinyalakan';
+
+  @override
+  String get translateChapterConfirm => 'Terjemahkan chapter ini?';
+
+  @override
+  String translateChapterEstimate(int pages, String model, String tokens) {
+    return '$pages halaman dengan $model, sekitar $tokens token.';
+  }
+
+  @override
+  String get translateChapterNextAsk =>
+      'Kamu akan ditanya lagi di setiap chapter.';
+
+  @override
+  String get translateChapterNextAuto =>
+      'Chapter berikutnya diterjemahkan saat dibuka, sampai terjemahan dimatikan.';
+
+  @override
+  String get translateChapterStart => 'Terjemahkan';
+
+  @override
+  String translateChapterProgress(int done, int total) {
+    return 'Menerjemahkan $done/$total';
+  }
+
+  @override
+  String translateChapterFailed(int count) {
+    return '$count halaman gagal diterjemahkan';
+  }
+
+  @override
+  String get translateChapterDone => 'Chapter selesai diterjemahkan';
+
+  @override
+  String get translateChapterStop => 'Hentikan terjemahan';
+
+  @override
+  String get translateChapterSkipped => 'Tidak diterjemahkan';
+
+  @override
+  String get glossary => 'Glosarium';
+
+  @override
+  String get glossaryDescription =>
+      'Cara menulis nama dan istilah komik ini di terjemahan. Bertambah seiring chapter diterjemahkan; yang kamu tambah atau ubah tetap seperti yang kamu atur. Perubahan berlaku untuk halaman yang diterjemahkan setelahnya.';
+
+  @override
+  String get glossaryEmpty => 'Belum ada nama atau istilah';
+
+  @override
+  String get glossaryEmptyMessage =>
+      'Akan ditambahkan saat chapter diterjemahkan, atau tambahkan sendiri.';
+
+  @override
+  String get glossaryAdd => 'Tambah istilah';
+
+  @override
+  String get glossaryEdit => 'Ubah istilah';
+
+  @override
+  String get glossarySource => 'Di komik';
+
+  @override
+  String get glossaryTarget => 'Terjemahan';
+
+  @override
+  String get glossaryNote => 'Catatan (opsional)';
+
+  @override
+  String get glossaryNoteHint => 'mis. perempuan, adik tokoh utama';
+
+  @override
+  String get glossaryYours => 'Diatur olehmu';
+
+  @override
   String get coverAnimation => 'Animasi hero';
 
   @override

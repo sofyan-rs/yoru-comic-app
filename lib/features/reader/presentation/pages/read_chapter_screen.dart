@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'package:yoru/features/comic_detail/presentation/widgets/chapter_date.dart';
 import 'package:yoru/core/source/local/local_source.dart';
 import 'package:yoru/core/constants/texts.dart';
@@ -22,7 +24,10 @@ import 'package:yoru/features/reader/presentation/widgets/chapter_image.dart';
 import 'package:yoru/features/reader/presentation/widgets/reader_settings_sheet.dart';
 import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 import 'package:yoru/features/translate/presentation/reader_translation.dart';
+import 'package:yoru/features/translate/presentation/pages/glossary_screen.dart';
 import 'package:yoru/features/translate/presentation/pages/translate_settings_screen.dart';
+import 'package:yoru/features/translate/presentation/widgets/chapter_translation_pill.dart';
+import 'package:yoru/features/translate/presentation/widgets/translate_chapter_sheet.dart';
 import 'package:yoru/features/settings/domain/entities/app_settings.dart';
 import 'package:yoru/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:yoru/features/source/presentation/bloc/sources_cubit.dart';
@@ -272,7 +277,10 @@ class _ReadChapterViewState extends State<_ReadChapterView>
 
   @override
   void dispose() {
-    if (!_toAnotherChapter) translatedComics.remove(widget.comicSlug);
+    if (!_toAnotherChapter) {
+      _stopTranslating();
+      translatedComics.remove(widget.comicSlug);
+    }
     _scrub.dispose();
     _autoHide?.cancel();
     _autoScrollResume?.cancel();
@@ -638,26 +646,148 @@ class _ReadChapterViewState extends State<_ReadChapterView>
       ? TranslatorConfig.configured(settings)
             ?.forComic(
               widget.comicDetails.title,
+              key: widget.comicSlug,
               sourceLanguage: context.sourceOf(widget.comicSlug)?.lang,
             )
             // One image under the next: balloons cut by a seam read whole.
             .joined(settings.readingDirection == ReadingDirection.vertical)
       : null;
 
-  /// Translates [page] of [segment] and the few after it (see
-  /// [translateAhead]).
-  void _translateAhead(_Segment segment, int page) => translateAhead(
-    pages: segment.images,
-    page: page,
-    isFile: segment.content.isOffline,
-    headers: segment.content.imageHeaders,
-    config: _translator(_settings.state),
-  );
+  /// A server translates whole chapters (`translateMode: chapter`); ML Kit
+  /// always goes page by page.
+  bool _byChapter(TranslatorConfig config) =>
+      _settings.state.translateMode == 'chapter' && !config.mlKit;
+
+  /// Translates around [page] of [segment]: the whole chapter
+  /// ([_translateChapter]), or the page and the few after it
+  /// ([translateAhead]).
+  void _translateAhead(_Segment segment, int page) {
+    final config = _translator(_settings.state);
+    if (config == null) return;
+    if (_byChapter(config)) {
+      unawaited(_translateChapter(segment, page));
+      return;
+    }
+    translateAhead(
+      pages: segment.images,
+      page: page,
+      isFile: segment.content.isOffline,
+      headers: segment.content.imageHeaders,
+      config: config,
+    );
+  }
+
+  /// Chapters (slugs) of this reader the reader chose not to translate.
+  final _skippedChapters = <String>{};
+
+  /// The chapter (slug) whose translation is being asked about or looked
+  /// up, so a page reached meanwhile does not ask again.
+  String? _preparing;
+
+  /// Translates [segment] as a whole from [page] on, asking first when the
+  /// comic's translation was just turned on (or for each chapter, with
+  /// `translateAskEachChapter`) and some pages are not translated yet. A
+  /// chapter running goes on from [page]; one the reader stopped or said
+  /// no to stays as it is unless [restart] (a retry, or "translate again",
+  /// which do not ask).
+  Future<void> _translateChapter(
+    _Segment segment,
+    int page, {
+    bool restart = false,
+  }) async {
+    final config = _translator(_settings.state);
+    final pages = segment.images;
+    if (config == null || pages.isEmpty || _preparing == segment.slug) return;
+    final active = activeChapter.value;
+    final mine = active != null && listEquals(active.pages, pages);
+    if (!restart) {
+      if (_skippedChapters.contains(segment.slug)) return;
+      if (mine && !active.progress.cancelled) {
+        translateChapter(
+          pages: pages,
+          page: page,
+          isFile: segment.content.isOffline,
+          headers: segment.content.imageHeaders,
+          config: config,
+        );
+        return;
+      }
+    }
+    _preparing = segment.slug;
+    try {
+      final missing = await untranslatedPages(pages, config);
+      if (!mounted || !_translating || !identical(_current, segment)) return;
+      // Every page stored: they show it themselves.
+      if (missing == 0) return;
+      final comic = widget.comicSlug;
+      final askEach = _settings.state.translateAskEachChapter;
+      if (!restart && (!confirmedComics.contains(comic) || askEach)) {
+        final agreed = await showTranslateChapterSheet(
+          context,
+          pages: missing,
+          model: config.model,
+          askEachChapter: askEach,
+        );
+        if (!mounted) return;
+        if (!agreed) {
+          if (confirmedComics.contains(comic)) {
+            setState(() => _skippedChapters.add(segment.slug));
+          } else {
+            // Said no when turning it on: translation stays off.
+            setState(() => translatedComics.remove(comic));
+          }
+          return;
+        }
+        confirmedComics.add(comic);
+      }
+      _skippedChapters.remove(segment.slug);
+      translateChapter(
+        pages: pages,
+        page: identical(_current, segment) ? _page.value : page,
+        isFile: segment.content.isOffline,
+        headers: segment.content.imageHeaders,
+        config: config,
+        again: true,
+      );
+      if (mounted) setState(() {});
+    } finally {
+      _preparing = null;
+    }
+  }
+
+  /// The chapter on screen is not being translated as a whole, though
+  /// translation is on: the reader said no to it, or stopped it.
+  bool _chapterStopped(TranslatorConfig? config) {
+    final segment = _current;
+    return segment != null &&
+        config != null &&
+        _byChapter(config) &&
+        _skippedChapters.contains(segment.slug);
+  }
+
+  /// The pill's stop: the chapter on screen stays as it is until the
+  /// reader asks for it from the menu.
+  void _stopChapter() {
+    stopChapterTranslation();
+    if (_current case final segment?) {
+      setState(() => _skippedChapters.add(segment.slug));
+    }
+  }
+
+  /// Translates the chapter on screen as a whole after the reader stopped
+  /// it or said no (the menu), or its failed pages again (the pill).
+  void _resumeChapter() {
+    final segment = _current;
+    if (segment == null) return;
+    setState(() => _skippedChapters.remove(segment.slug));
+    unawaited(_translateChapter(segment, _page.value, restart: true));
+  }
 
   /// Turns translation on or off for this comic. Before a server and model
   /// are set, it opens the translation settings first.
   Future<void> _toggleTranslation() async {
     if (_translating) {
+      _stopTranslating();
       setState(() => translatedComics.remove(widget.comicSlug));
       return;
     }
@@ -669,15 +799,42 @@ class _ReadChapterViewState extends State<_ReadChapterView>
     if (_current case final segment?) _translateAhead(segment, _page.value);
   }
 
+  /// Stops the chapter translation of this reader's chapters, if one runs,
+  /// and forgets that the comic's was agreed to.
+  void _stopTranslating() {
+    confirmedComics.remove(widget.comicSlug);
+    _skippedChapters.clear();
+    final run = activeChapter.value;
+    if (run != null && _segments.any((s) => listEquals(s.images, run.pages))) {
+      stopChapterTranslation();
+    }
+  }
+
   /// Translates the chapter on screen again (another try with the same
   /// model), from the page on screen on.
   Future<void> _translateChapterAgain() async {
     final segment = _current;
     final config = _translator(_settings.state);
     if (segment == null || config == null) return;
+    if (_byChapter(config)) {
+      // Pages forgotten must not start their own runs before the new one.
+      stopChapterTranslation();
+      await translateAgain(segment.images, config);
+      if (mounted) await _translateChapter(segment, _page.value, restart: true);
+      return;
+    }
     await translateAgain(segment.images, config);
     if (mounted) _translateAhead(segment, _page.value);
   }
+
+  /// Opens the glossary of this comic, in the language it is translated
+  /// into.
+  void _openGlossary(TranslatorConfig config) => GlossaryScreen.open(
+    context,
+    comic: widget.comicSlug,
+    title: widget.comicDetails.title,
+    language: config.language,
+  );
 
   /// Waits for the reader to stay on a page before translating around it:
   /// pages flicked past in a fast scroll cost no request.
@@ -923,6 +1080,12 @@ class _ReadChapterViewState extends State<_ReadChapterView>
     _announceProgress();
     _left = true;
     _toAnotherChapter = true;
+    // Now, not when this route is disposed: by then the next chapter's
+    // translation may have started.
+    final run = activeChapter.value;
+    if (run != null && _segments.any((s) => listEquals(s.images, run.pages))) {
+      stopChapterTranslation();
+    }
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => ReadChapterScreen(
@@ -1152,6 +1315,8 @@ class _ReadChapterViewState extends State<_ReadChapterView>
                     _topBar(chapter),
                     if (chapter != null && settings.progressBar)
                       _progressBar(chapter, settings),
+                    if (chapter != null && _translating)
+                      _translationPill(settings),
                     if (chapter != null) _bottomPill(chapter, settings),
                   ],
                 );
@@ -1663,6 +1828,7 @@ class _ReadChapterViewState extends State<_ReadChapterView>
   Widget _topBar(ChapterContent? chapter) {
     final c = Dotline.of(context);
     final number = chapter?.chapterNumber;
+    final translator = _translator(context.read<SettingsCubit>().state);
     return Positioned(
       top: 0,
       left: 0,
@@ -1711,11 +1877,25 @@ class _ReadChapterViewState extends State<_ReadChapterView>
                             : LucideIcons300.languages,
                         onTap: _toggleTranslation,
                       ),
+                    if (chapter != null && _chapterStopped(translator))
+                      DotMenuItem(
+                        label: AppText.t.translateChapterStart,
+                        icon: LucideIcons300.languages,
+                        onTap: _resumeChapter,
+                      ),
                     if (chapter != null && _translating)
                       DotMenuItem(
                         label: AppText.t.translateChapterAgain,
                         icon: LucideIcons300.refreshCw,
                         onTap: _translateChapterAgain,
+                      ),
+                    if (chapter != null &&
+                        translator != null &&
+                        !translator.mlKit)
+                      DotMenuItem(
+                        label: AppText.t.glossary,
+                        icon: LucideIcons300.bookA,
+                        onTap: () => _openGlossary(translator),
                       ),
                     DotMenuItem(
                       label: AppText.t.readerSettings,
@@ -1739,6 +1919,28 @@ class _ReadChapterViewState extends State<_ReadChapterView>
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// How the chapter's translation goes ([ChapterTranslationPill]), above
+  /// the bottom controls, or near the bottom edge while they are hidden.
+  Widget _translationPill(AppSettings settings) {
+    final inset = MediaQuery.paddingOf(context).bottom;
+    final animate = !MediaQuery.disableAnimationsOf(context);
+    return AnimatedPositioned(
+      duration: animate ? DotMotion.slide : Duration.zero,
+      curve: DotMotion.slideCurve,
+      left: DotSpace.s4,
+      right: DotSpace.s4,
+      bottom: _controlsVisible
+          ? inset + DotSize.navGap + DotSize.navHeight + DotSpace.s3
+          : inset + DotSpace.s4,
+      child: Center(
+        child: ChapterTranslationPill(
+          onStop: _stopChapter,
+          onRetry: _resumeChapter,
         ),
       ),
     );

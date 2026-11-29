@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:yoru/core/di/injection.dart';
 import 'package:yoru/core/network/image_cache.dart';
+import 'package:yoru/features/translate/domain/entities/chapter_progress.dart';
 import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 import 'package:yoru/features/translate/domain/usecases/translate_page.dart';
 
@@ -71,6 +72,88 @@ void translateAhead({
     ], config);
   }
 }
+
+/// Comics (by key) whose chapter translation the reader agreed to once
+/// (`translateMode: chapter`): their next chapters start without asking,
+/// unless asked for each one. Forgotten with [translatedComics].
+final confirmedComics = <String>{};
+
+/// The chapter being translated as a whole, or last translated: its run
+/// and what it translates with. Shown by `ChapterTranslationPill`.
+final activeChapter = ValueNotifier<ChapterRun?>(null);
+TranslatorConfig? _activeConfig;
+
+/// Translates the whole chapter [pages] (URLs, or file paths when
+/// [isFile]) from [page] on (see `TranslationRepository.translateChapter`).
+/// The same chapter with the same config keeps its run (finished or not)
+/// and goes on from [page]; another one stops the run before. Every page
+/// of the chapter is then in [translateWindow]: a page on screen joins the
+/// run and shows its translation as soon as it is in.
+void translateChapter({
+  required List<String> pages,
+  required int page,
+  required bool isFile,
+  required Map<String, String> headers,
+  required TranslatorConfig config,
+  bool again = false,
+}) {
+  if (pages.isEmpty) return;
+  final active = activeChapter.value;
+  if (!again &&
+      active != null &&
+      !active.progress.cancelled &&
+      _activeConfig == config &&
+      listEquals(active.pages, pages)) {
+    active.focus(page);
+    translateWindow.value = pages.toSet();
+    return;
+  }
+  active?.cancel();
+  Future<Uint8List> read(String id) =>
+      readPage(id, isFile: isFile, headers: headers);
+  _activeConfig = config;
+  activeChapter.value = getIt<TranslatePage>().chapter(
+    [
+      for (final (i, id) in pages.indexed)
+        (
+          pageId: id,
+          readImage: () => read(id),
+          previousPageId: i > 0 ? pages[i - 1] : null,
+          readPrevious: config.joinPages && i > 0
+              ? () => read(pages[i - 1])
+              : null,
+        ),
+    ],
+    from: page.clamp(0, pages.length - 1),
+    config: config,
+  );
+  // After the run took its pages, so they join it instead of starting
+  // their own.
+  translateWindow.value = pages.toSet();
+}
+
+/// Stops translating the chapter: pages not started stay as they are.
+void stopChapterTranslation() {
+  activeChapter.value?.cancel();
+  translateWindow.value = const {};
+}
+
+/// How many of [pages] have no stored translation for [config].
+Future<int> untranslatedPages(
+  List<String> pages,
+  TranslatorConfig config,
+) async {
+  final translate = getIt<TranslatePage>();
+  var missing = 0;
+  for (final page in pages) {
+    if (await translate.cached(page, config) == null) missing++;
+  }
+  return missing;
+}
+
+/// Rough tokens a server spends on [pages] pages of a chapter: their text
+/// in and out, the instructions, and the glossary.
+int estimatedChapterTokens(int pages) => pages * 400;
 
 /// Pages (ids) whose stored translation was just dropped: a
 /// `TranslatedPage` showing one of them starts over.

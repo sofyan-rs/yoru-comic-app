@@ -183,10 +183,16 @@ import 'package:yoru/features/translate/data/device/mlkit_translation.dart'
     as _i571;
 import 'package:yoru/features/translate/data/ocr/ocr_models.dart' as _i686;
 import 'package:yoru/features/translate/data/ocr/paddle_ocr.dart' as _i875;
+import 'package:yoru/features/translate/data/repositories/glossary_repository_impl.dart'
+    as _i1056;
 import 'package:yoru/features/translate/data/repositories/translation_repository_impl.dart'
     as _i1064;
+import 'package:yoru/features/translate/domain/repositories/glossary_repository.dart'
+    as _i189;
 import 'package:yoru/features/translate/domain/repositories/translation_repository.dart'
     as _i509;
+import 'package:yoru/features/translate/domain/usecases/manage_glossary.dart'
+    as _i539;
 import 'package:yoru/features/translate/domain/usecases/translate_page.dart'
     as _i296;
 import 'package:yoru/features/update/data/datasources/app_installer.dart'
@@ -248,6 +254,11 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i339.BackupFileDataSourceImpl(),
     );
     await gh.factoryAsync<_i738.Box<String>>(
+      () => storageModule.glossariesBox,
+      instanceName: 'glossaries',
+      preResolve: true,
+    );
+    await gh.factoryAsync<_i738.Box<String>>(
       () => storageModule.historyComicsBox,
       instanceName: 'history_comics',
       preResolve: true,
@@ -280,6 +291,11 @@ extension GetItInjectableX on _i174.GetIt {
       () => storageModule.bookmarksBox,
       instanceName: 'bookmarks',
       preResolve: true,
+    );
+    gh.lazySingleton<_i189.GlossaryRepository>(
+      () => _i1056.GlossaryRepositoryImpl(
+        gh<_i738.Box<String>>(instanceName: 'glossaries'),
+      ),
     );
     await gh.factoryAsync<_i738.Box<String>>(
       () => storageModule.settingsBox,
@@ -331,6 +347,9 @@ extension GetItInjectableX on _i174.GetIt {
       () => appInstallerModule.installer(
         gh<_i361.Dio>(instanceName: 'files_dio'),
       ),
+    );
+    gh.factory<_i539.ManageGlossary>(
+      () => _i539.ManageGlossary(gh<_i189.GlossaryRepository>()),
     );
     gh.lazySingleton<_i70.PendingReadRepository>(
       () => _i746.PendingReadRepositoryImpl(
@@ -505,6 +524,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i220.Clock>(),
       ),
     );
+    gh.lazySingleton<_i509.TranslationRepository>(
+      () => _i1064.TranslationRepositoryImpl(
+        gh<_i761.NetworkInfo>(),
+        gh<_i875.PageOcr>(),
+        gh<_i568.LlmTranslator>(),
+        gh<_i701.TranslationCache>(),
+        gh<_i189.GlossaryRepository>(),
+      ),
+    );
     gh.factory<_i576.ExtensionsCubit>(
       () => _i576.ExtensionsCubit(gh<_i669.ExtensionManager>()),
     );
@@ -607,14 +635,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i730.SaveSettings>(
       () => _i730.SaveSettings(gh<_i87.SettingsRepository>()),
-    );
-    gh.lazySingleton<_i509.TranslationRepository>(
-      () => _i1064.TranslationRepositoryImpl(
-        gh<_i761.NetworkInfo>(),
-        gh<_i875.PageOcr>(),
-        gh<_i568.LlmTranslator>(),
-        gh<_i701.TranslationCache>(),
-      ),
     );
     gh.factory<_i1054.ImportLibrary>(
       () => _i1054.ImportLibrary(

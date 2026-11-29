@@ -44,6 +44,10 @@ abstract final class HiveBoxes {
   /// Imported reading progress waiting for a comic's chapter list: the last
   /// read chapter number, keyed by series slug.
   static const pendingReads = 'pending_reads';
+
+  /// Translation glossaries (names and terms of a comic), keyed by
+  /// `comic|language`.
+  static const glossaries = 'glossaries';
 }
 
 /// Opens every box before the app starts (`@preResolve`). The generated
@@ -73,6 +77,7 @@ abstract class StorageModule {
     HiveBoxes.extensionStorage,
     HiveBoxes.sourceSettings,
     HiveBoxes.pendingReads,
+    HiveBoxes.glossaries,
     HiveBoxes.settings,
   ];
 
@@ -132,6 +137,10 @@ abstract class StorageModule {
   @preResolve
   @Named(HiveBoxes.pendingReads)
   Future<Box<String>> get pendingReadsBox => _open(HiveBoxes.pendingReads);
+
+  @preResolve
+  @Named(HiveBoxes.glossaries)
+  Future<Box<String>> get glossariesBox => _open(HiveBoxes.glossaries);
 
   @preResolve
   @Named(HiveBoxes.settings)

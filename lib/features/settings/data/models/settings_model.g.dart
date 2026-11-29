@@ -84,6 +84,9 @@ SettingsModel _$SettingsModelFromJson(Map<String, dynamic> json) =>
       translateScript: json['translateScript'] as String? ?? 'auto',
       translateUppercase: json['translateUppercase'] as bool? ?? true,
       translateFontPath: json['translateFontPath'] as String? ?? '',
+      translateMode: json['translateMode'] as String? ?? 'chapter',
+      translateAskEachChapter:
+          json['translateAskEachChapter'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$SettingsModelToJson(SettingsModel instance) =>
@@ -117,6 +120,8 @@ Map<String, dynamic> _$SettingsModelToJson(SettingsModel instance) =>
       'translateScript': instance.translateScript,
       'translateUppercase': instance.translateUppercase,
       'translateFontPath': instance.translateFontPath,
+      'translateMode': instance.translateMode,
+      'translateAskEachChapter': instance.translateAskEachChapter,
     };
 
 const _$AppThemeModeEnumMap = {

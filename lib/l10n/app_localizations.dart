@@ -3242,6 +3242,174 @@ abstract class AppLocalizations {
   /// **'Translate chapter again'**
   String get translateChapterAgain;
 
+  /// No description provided for @translateMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate by'**
+  String get translateMode;
+
+  /// No description provided for @translateModeChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter'**
+  String get translateModeChapter;
+
+  /// No description provided for @translateModePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get translateModePage;
+
+  /// No description provided for @translateModeChapterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole chapter at once, starting from the page you\'re on. Names and terms go into a glossary for the comic, so they read the same in every chapter.'**
+  String get translateModeChapterHint;
+
+  /// No description provided for @translateModePageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the pages near the one you\'re reading, as you go. Fewer tokens, but names may come out differently from page to page.'**
+  String get translateModePageHint;
+
+  /// No description provided for @translateAskEachChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before each chapter'**
+  String get translateAskEachChapter;
+
+  /// No description provided for @translateAskEachChapterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Otherwise it asks once, when you turn translation on'**
+  String get translateAskEachChapterHint;
+
+  /// No description provided for @translateChapterConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate this chapter?'**
+  String get translateChapterConfirm;
+
+  /// No description provided for @translateChapterEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'{pages} pages with {model}, about {tokens} tokens.'**
+  String translateChapterEstimate(int pages, String model, String tokens);
+
+  /// No description provided for @translateChapterNextAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll be asked again for each chapter.'**
+  String get translateChapterNextAsk;
+
+  /// No description provided for @translateChapterNextAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'The next chapters are translated as you open them, until you turn translation off.'**
+  String get translateChapterNextAuto;
+
+  /// No description provided for @translateChapterStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get translateChapterStart;
+
+  /// No description provided for @translateChapterProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Translating {done}/{total}'**
+  String translateChapterProgress(int done, int total);
+
+  /// No description provided for @translateChapterFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page not translated} other{{count} pages not translated}}'**
+  String translateChapterFailed(int count);
+
+  /// No description provided for @translateChapterDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter translated'**
+  String get translateChapterDone;
+
+  /// No description provided for @translateChapterStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop translating'**
+  String get translateChapterStop;
+
+  /// No description provided for @translateChapterSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Not translated'**
+  String get translateChapterSkipped;
+
+  /// No description provided for @glossary.
+  ///
+  /// In en, this message translates to:
+  /// **'Glossary'**
+  String get glossary;
+
+  /// No description provided for @glossaryDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'How names and terms of this comic are written in the translation. It grows as chapters are translated; what you add or change is kept as you set it. Changes apply to pages translated from now on.'**
+  String get glossaryDescription;
+
+  /// No description provided for @glossaryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No names or terms yet'**
+  String get glossaryEmpty;
+
+  /// No description provided for @glossaryEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'They\'re added as chapters are translated, or add your own.'**
+  String get glossaryEmptyMessage;
+
+  /// No description provided for @glossaryAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add term'**
+  String get glossaryAdd;
+
+  /// No description provided for @glossaryEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit term'**
+  String get glossaryEdit;
+
+  /// No description provided for @glossarySource.
+  ///
+  /// In en, this message translates to:
+  /// **'In the comic'**
+  String get glossarySource;
+
+  /// No description provided for @glossaryTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation'**
+  String get glossaryTarget;
+
+  /// No description provided for @glossaryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get glossaryNote;
+
+  /// No description provided for @glossaryNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. a girl, the hero\'s sister'**
+  String get glossaryNoteHint;
+
+  /// No description provided for @glossaryYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Set by you'**
+  String get glossaryYours;
+
   /// No description provided for @coverAnimation.
   ///
   /// In en, this message translates to:

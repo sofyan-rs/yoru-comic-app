@@ -157,5 +157,15 @@ abstract class AppSettings with _$AppSettings {
     /// A font file the user imported for the translations (stored in the
     /// app's support directory); empty for the bundled Comic Neue.
     @Default('') String translateFontPath,
+
+    /// How a server translates the reader's pages: `chapter` (the whole
+    /// chapter at once, with a glossary of the comic's names and terms) or
+    /// `page` (the pages near the one on screen, as the reader goes). ML
+    /// Kit always goes page by page.
+    @Default('chapter') String translateMode,
+
+    /// In `chapter` mode, asks before translating each chapter, not only
+    /// when translation is turned on.
+    @Default(false) bool translateAskEachChapter,
   }) = _AppSettings;
 }

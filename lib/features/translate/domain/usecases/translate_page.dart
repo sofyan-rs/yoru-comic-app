@@ -5,6 +5,7 @@ import 'package:injectable/injectable.dart';
 import 'package:yoru/core/error/failures.dart';
 import 'package:yoru/core/usecase/usecase.dart';
 import 'package:yoru/features/translate/domain/entities/page_translation.dart';
+import 'package:yoru/features/translate/domain/entities/chapter_progress.dart';
 import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 import 'package:yoru/features/translate/domain/repositories/translation_repository.dart';
 
@@ -39,6 +40,14 @@ class TranslatePage implements UseCase<PageTranslation, TranslatePageParams> {
   /// [TranslationRepository.translateTogether]).
   void together(List<PageRequest> pages, TranslatorConfig config) =>
       _repository.translateTogether(pages, config);
+
+  /// Translates a whole chapter (see
+  /// [TranslationRepository.translateChapter]).
+  ChapterRun chapter(
+    List<PageRequest> pages, {
+    required int from,
+    required TranslatorConfig config,
+  }) => _repository.translateChapter(pages, from: from, config: config);
 
   /// Drops stored translations, so the pages are translated again.
   Future<void> forget(Iterable<String> pageIds, TranslatorConfig config) =>

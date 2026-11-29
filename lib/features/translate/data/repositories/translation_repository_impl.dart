@@ -11,8 +11,11 @@ import 'package:yoru/features/translate/data/datasources/llm_translator.dart';
 import 'package:yoru/features/translate/data/datasources/translation_cache.dart';
 import 'package:yoru/features/translate/data/ocr/paddle_ocr.dart';
 import 'package:yoru/features/translate/data/ocr/text_grouping.dart';
+import 'package:yoru/features/translate/domain/entities/chapter_progress.dart';
+import 'package:yoru/features/translate/domain/entities/glossary.dart';
 import 'package:yoru/features/translate/domain/entities/page_translation.dart';
 import 'package:yoru/features/translate/domain/entities/translator_config.dart';
+import 'package:yoru/features/translate/domain/repositories/glossary_repository.dart';
 import 'package:yoru/features/translate/domain/repositories/translation_repository.dart';
 
 @LazySingleton(as: TranslationRepository)
@@ -22,12 +25,14 @@ class TranslationRepositoryImpl implements TranslationRepository {
     this._ocr,
     this._llm,
     this._cache,
+    this._glossary,
   );
 
   final NetworkInfo _networkInfo;
   final PageOcr _ocr;
   final LlmTranslator _llm;
   final TranslationCache _cache;
+  final GlossaryRepository _glossary;
 
   /// Model requests at once, across pages, so a local server is not
   /// flooded.
@@ -54,6 +59,11 @@ class TranslationRepositoryImpl implements TranslationRepository {
   /// Texts sent in one request at most; more go in several.
   static const _maxTexts = 40;
   static const _contextLength = 80;
+
+  /// A chapter is read this many pages at a time, the glossary updated
+  /// from them, and they are translated [_batchPages] to a request.
+  static const _windowPages = 12;
+  static const _batchPages = 4;
 
   static String _key(String pageId, TranslatorConfig config) =>
       '$_version|$pageId|${config.cacheTag}';
@@ -103,8 +113,10 @@ class TranslationRepositoryImpl implements TranslationRepository {
         _inFlight.remove(key);
       });
 
-  @override
-  void translateTogether(List<PageRequest> pages, TranslatorConfig config) {
+  /// [pages] not running yet, taken as runs of the caller's (a page asking
+  /// for one of them meanwhile joins it); the ones already running are left
+  /// to their own run.
+  List<_Pending> _reserve(List<PageRequest> pages, TranslatorConfig config) {
     final mine = <_Pending>[];
     for (final page in pages) {
       final key = _key(page.pageId, config);
@@ -114,6 +126,12 @@ class TranslationRepositoryImpl implements TranslationRepository {
       unawaited(_track(key, page.pageId, done.future));
       mine.add((page: page, key: key, done: done));
     }
+    return mine;
+  }
+
+  @override
+  void translateTogether(List<PageRequest> pages, TranslatorConfig config) {
+    final mine = _reserve(pages, config);
     if (mine.isNotEmpty) unawaited(_runTogether(mine, config));
   }
 
@@ -143,45 +161,26 @@ class TranslationRepositoryImpl implements TranslationRepository {
           ),
       ];
       final read = watch.elapsedMilliseconds;
-      final withText = <int>[];
-      for (final (i, source) in sources.indexed) {
-        if (source.blocks.isNotEmpty) {
-          withText.add(i);
-          continue;
-        }
-        final empty = PageTranslation(aspect: source.aspect, blocks: const []);
-        await _cache.put(todo[i].key, empty);
-        todo[i].done.complete(right(empty));
-      }
-      if (withText.isEmpty) return unit;
-      final context = await _context(
-        todo[withText.first].page.previousPageId,
+      final context = await _context(todo.first.page.previousPageId, config);
+      await _translatePages(
+        [for (final (i, p) in todo.indexed) (pending: p, source: sources[i])],
         config,
+        context: context,
+        glossary: _glossaryOf(config),
       );
-      final texts = [
-        for (final i in withText)
-          for (final b in sources[i].blocks) b.text,
-      ];
-      final translations = await _translateTexts(texts, config, context);
       debugPrint(
-        'Translate: ${withText.length} pages together, ${texts.length} '
-        'texts read in $read ms, translated in '
-        '${watch.elapsedMilliseconds - read} ms',
+        'Translate: ${todo.length} pages together, read in $read ms, '
+        'translated in ${watch.elapsedMilliseconds - read} ms',
       );
-      var at = 0;
-      for (final i in withText) {
-        final n = sources[i].blocks.length;
-        final translation = _translated(
-          sources[i],
-          translations.sublist(at, at + n),
-        );
-        at += n;
-        await _cache.put(todo[i].key, translation);
-        todo[i].done.complete(right(translation));
-      }
       return unit;
     });
-    for (final p in todo) {
+    _failRest(todo, result);
+  }
+
+  /// Completes the pages of [pages] still waiting with [result]'s failure,
+  /// or with "no translation" when it succeeded without them.
+  static void _failRest(List<_Pending> pages, Either<Failure, Unit> result) {
+    for (final p in pages) {
       if (!p.done.isCompleted) {
         p.done.complete(
           result.fold(left, (_) => left(const ServerFailure('No translation'))),
@@ -190,13 +189,212 @@ class TranslationRepositoryImpl implements TranslationRepository {
     }
   }
 
+  /// Translates [pages] (their text read) in one go and completes each:
+  /// pages without text at once, without a request.
+  Future<void> _translatePages(
+    List<({_Pending pending, PageTranslation source})> pages,
+    TranslatorConfig config, {
+    List<String> context = const [],
+    List<GlossaryEntry> glossary = const [],
+  }) async {
+    final withText = <({_Pending pending, PageTranslation source})>[];
+    for (final p in pages) {
+      if (p.source.blocks.isNotEmpty) {
+        withText.add(p);
+        continue;
+      }
+      final empty = PageTranslation(aspect: p.source.aspect, blocks: const []);
+      await _cache.put(p.pending.key, empty);
+      if (!p.pending.done.isCompleted) p.pending.done.complete(right(empty));
+    }
+    if (withText.isEmpty) return;
+    final texts = [
+      for (final p in withText)
+        for (final b in p.source.blocks) b.text,
+    ];
+    final translations = await _translateTexts(
+      texts,
+      config,
+      context,
+      glossary,
+    );
+    var at = 0;
+    for (final p in withText) {
+      final n = p.source.blocks.length;
+      final translation = _translated(
+        p.source,
+        translations.sublist(at, at + n),
+      );
+      at += n;
+      await _cache.put(p.pending.key, translation);
+      if (!p.pending.done.isCompleted) {
+        p.pending.done.complete(right(translation));
+      }
+    }
+  }
+
+  @override
+  ChapterRun translateChapter(
+    List<PageRequest> pages, {
+    required int from,
+    required TranslatorConfig config,
+  }) {
+    final run = _ChapterRun([
+      for (final p in pages) p.pageId,
+    ], from.clamp(0, max(0, pages.length - 1)));
+    final reserved = _reserve(pages, config);
+    final mine = {for (final p in reserved) p.page.pageId: p};
+    // Pages another run has (the page on screen asked first): counted when
+    // they end.
+    final others = [
+      for (final p in pages)
+        if (!mine.containsKey(p.pageId)) _inFlight[_key(p.pageId, config)],
+    ].nonNulls.toList();
+    run._onCancel = () {
+      for (final p in reserved) {
+        if (!p.done.isCompleted) {
+          p.done.complete(left(const CancelledFailure()));
+        }
+      }
+    };
+    unawaited(_runChapter(run, pages, mine, others, config));
+    return run;
+  }
+
+  Future<void> _runChapter(
+    _ChapterRun run,
+    List<PageRequest> pages,
+    Map<String, _Pending> mine,
+    List<Future<Either<Failure, PageTranslation>>> others,
+    TranslatorConfig config,
+  ) async {
+    var done = 0;
+    var failed = 0;
+    String? error;
+    void report() => run._set(
+      run.progress.copyWith(done: done, failed: failed, error: error),
+    );
+    void count(Either<Failure, PageTranslation> result) {
+      result.fold((f) {
+        if (f is CancelledFailure) return;
+        failed++;
+        error = f.message;
+      }, (_) => done++);
+      report();
+    }
+
+    final ends = <Future<void>>[
+      for (final o in others) o.then(count),
+      for (final p in mine.values) p.done.future.then(count),
+    ];
+
+    final todo = <int>{};
+    for (final (i, page) in pages.indexed) {
+      final pending = mine[page.pageId];
+      if (pending == null) continue;
+      if (await _cache.get(pending.key) case final stored?) {
+        pending.done.complete(right(stored));
+      } else {
+        todo.add(i);
+      }
+    }
+
+    final local = config.mlKit || _isLocal(config.baseUrl);
+    final useGlossary = !config.mlKit && config.comicKey.isNotEmpty;
+    var glossary = _glossaryOf(config);
+    final requests = <Future<void>>[];
+
+    /// Translates [batch] (pages read, with their text) in one request.
+    void send(List<({_Pending pending, PageTranslation source})> batch) {
+      if (batch.isEmpty) return;
+      final terms = glossary;
+      requests.add(
+        runRemote(_networkInfo, offline: local, () async {
+          await _translatePages(batch, config, glossary: terms);
+          return unit;
+        }).then(
+          (result) => _failRest([for (final p in batch) p.pending], result),
+        ),
+      );
+    }
+
+    var first = true;
+    while (todo.isNotEmpty && !run.cancelled) {
+      final window = run._next(todo, _windowPages);
+      todo.removeAll(window);
+      final read = <({_Pending pending, PageTranslation source})>[];
+      // The first pages (the one on screen on) go as soon as they are
+      // read, with the glossary as it is; the rest wait for it to grow.
+      final quick = first ? min(_batchPages, window.length) : 0;
+      var sent = 0;
+      for (final (n, i) in window.indexed) {
+        if (run.cancelled) break;
+        final page = pages[i];
+        final pending = mine[page.pageId]!;
+        final source = await runRemote(
+          _networkInfo,
+          offline: local,
+          () => _source(
+            page.pageId,
+            page.readImage,
+            config.script,
+            config.joinPages ? page.readPrevious : null,
+          ),
+        );
+        source.fold((f) {
+          if (!pending.done.isCompleted) pending.done.complete(left(f));
+        }, (s) => read.add((pending: pending, source: s)));
+        if (n == quick - 1) {
+          send([...read]);
+          sent = read.length;
+        }
+      }
+      if (run.cancelled) break;
+      final rest = read.sublist(sent);
+      if (useGlossary) {
+        final texts = [
+          for (final r in read)
+            for (final b in r.source.blocks) b.text,
+        ];
+        if (texts.isNotEmpty) {
+          try {
+            final found = await _limited(
+              () => _llm.findTerms(texts, config: config, known: glossary),
+            );
+            // Read again: the reader may have edited it meanwhile.
+            glossary = mergeGlossary(_glossaryOf(config), found);
+            await _glossary.save(config.comicKey, config.language, glossary);
+          } catch (e) {
+            debugPrint('Translate: glossary not updated: $e');
+          }
+        }
+      }
+      for (var at = 0; at < rest.length; at += _batchPages) {
+        send(rest.sublist(at, min(at + _batchPages, rest.length)));
+      }
+      first = false;
+    }
+    await Future.wait(requests);
+    await Future.wait(ends);
+    run._set(run.progress.copyWith(finished: true));
+  }
+
+  /// The glossary of [config]'s comic, or none (ML Kit, or a comic not
+  /// known).
+  List<GlossaryEntry> _glossaryOf(TranslatorConfig config) =>
+      config.mlKit || config.comicKey.isEmpty
+      ? const []
+      : _glossary.get(config.comicKey, config.language);
+
   /// [texts] translated, each text once (a "..." or a cry repeated on a
-  /// page is sent one time), at most [_maxTexts] a request.
+  /// page is sent one time), at most [_maxTexts] a request, each with the
+  /// entries of [glossary] it uses.
   Future<List<String>> _translateTexts(
     List<String> texts,
     TranslatorConfig config,
-    List<String> context,
-  ) async {
+    List<String> context, [
+    List<GlossaryEntry> glossary = const [],
+  ]) async {
     final unique = <String>[];
     final index = <String, int>{};
     final slots = [
@@ -211,7 +409,12 @@ class TranslationRepositoryImpl implements TranslationRepository {
       final chunk = unique.sublist(from, min(from + _maxTexts, unique.length));
       out.addAll(
         await _limited(
-          () => _llm.translate(chunk, config: config, context: context),
+          () => _llm.translate(
+            chunk,
+            config: config,
+            context: context,
+            glossary: glossaryFor(glossary, chunk),
+          ),
         ),
       );
     }
@@ -282,6 +485,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
         [for (final b in source.blocks) b.text],
         config,
         context,
+        _glossaryOf(config),
       );
       debugPrint(
         'Translate: ${source.blocks.length} texts read in $read ms, '
@@ -390,9 +594,56 @@ class TranslationRepositoryImpl implements TranslationRepository {
   }
 }
 
-/// A page of [TranslationRepositoryImpl.translateTogether] not done yet.
+/// A page of [TranslationRepositoryImpl.translateTogether] or
+/// [TranslationRepositoryImpl.translateChapter] not done yet.
 typedef _Pending = ({
   PageRequest page,
   String key,
   Completer<Either<Failure, PageTranslation>> done,
 });
+
+class _ChapterRun implements ChapterRun {
+  _ChapterRun(this.pages, this._focus)
+    : _progress = ChapterProgress(total: pages.length);
+
+  @override
+  final List<String> pages;
+
+  int _focus;
+  ChapterProgress _progress;
+  final _changes = StreamController<ChapterProgress>.broadcast();
+  bool cancelled = false;
+  void Function()? _onCancel;
+
+  @override
+  ChapterProgress get progress => _progress;
+
+  @override
+  Stream<ChapterProgress> get changes => _changes.stream;
+
+  void _set(ChapterProgress progress) {
+    if (_changes.isClosed || progress == _progress) return;
+    _progress = progress;
+    _changes.add(progress);
+    if (progress.finished) _changes.close();
+  }
+
+  @override
+  void focus(int page) => _focus = page.clamp(0, max(0, pages.length - 1));
+
+  @override
+  void cancel() {
+    if (cancelled || _progress.finished) return;
+    cancelled = true;
+    _onCancel?.call();
+    _set(_progress.copyWith(cancelled: true, finished: true));
+  }
+
+  /// Up to [count] of [todo] (page indexes) in the order they are read:
+  /// from the [focus] page on, then the ones before it.
+  List<int> _next(Set<int> todo, int count) {
+    final ahead = todo.where((i) => i >= _focus).toList()..sort();
+    final behind = todo.where((i) => i < _focus).toList()..sort();
+    return [...ahead, ...behind].take(count).toList();
+  }
+}

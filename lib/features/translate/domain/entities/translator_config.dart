@@ -47,6 +47,7 @@ class TranslatorConfig {
     this.script = OcrScript.cjk,
     this.notes = '',
     this.comic = '',
+    this.comicKey = '',
     this.autoScript = false,
     this.mlKit = false,
     this.sourceLanguage = '',
@@ -77,20 +78,25 @@ class TranslatorConfig {
     notes: s.translateNotes.trim(),
   );
 
-  /// This config for pages of the comic titled [title], from a source in
-  /// [sourceLanguage]: with [autoScript], read as that language is written.
-  TranslatorConfig forComic(String title, {String? sourceLanguage}) =>
-      TranslatorConfig(
-        baseUrl: baseUrl,
-        apiKey: apiKey,
-        model: model,
-        language: language,
-        script: autoScript ? OcrScript.forLanguage(sourceLanguage) : script,
-        notes: notes,
-        comic: title,
-        mlKit: mlKit,
-        sourceLanguage: sourceLanguage ?? '',
-      );
+  /// This config for pages of the comic titled [title] (keyed [key], for
+  /// its glossary), from a source in [sourceLanguage]: with [autoScript],
+  /// read as that language is written.
+  TranslatorConfig forComic(
+    String title, {
+    String key = '',
+    String? sourceLanguage,
+  }) => TranslatorConfig(
+    baseUrl: baseUrl,
+    apiKey: apiKey,
+    model: model,
+    language: language,
+    script: autoScript ? OcrScript.forLanguage(sourceLanguage) : script,
+    notes: notes,
+    comic: title,
+    comicKey: key,
+    mlKit: mlKit,
+    sourceLanguage: sourceLanguage ?? '',
+  );
 
   /// This config with [joinPages] set to [join].
   TranslatorConfig joined(bool join) => TranslatorConfig(
@@ -101,6 +107,7 @@ class TranslatorConfig {
     script: script,
     notes: notes,
     comic: comic,
+    comicKey: comicKey,
     autoScript: autoScript,
     mlKit: mlKit,
     sourceLanguage: sourceLanguage,
@@ -141,6 +148,10 @@ class TranslatorConfig {
   /// Title of the comic, for context; empty when not known.
   final String comic;
 
+  /// Key of the comic, whose glossary is used; empty for none. Not part of
+  /// [cacheTag]: the glossary only grows.
+  final String comicKey;
+
   /// Enough is set to make a request: ML Kit, or a server and its
   /// model.
   bool get isReady => mlKit || (baseUrl.isNotEmpty && model.isNotEmpty);
@@ -166,6 +177,7 @@ class TranslatorConfig {
       other.sourceLanguage == sourceLanguage &&
       other.notes == notes &&
       other.comic == comic &&
+      other.comicKey == comicKey &&
       other.joinPages == joinPages;
 
   @override
@@ -177,6 +189,7 @@ class TranslatorConfig {
     script,
     notes,
     comic,
+    comicKey,
     mlKit,
     sourceLanguage,
     joinPages,

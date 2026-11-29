@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yoru/core/assets/fonts.gen.dart';
 import 'package:yoru/core/constants/texts.dart';
 import 'package:yoru/core/di/injection.dart';
+import 'package:yoru/core/error/failures.dart';
 import 'package:yoru/core/presentation/widgets/dotline/dotline.dart';
 import 'package:yoru/core/theme/dotline_colors.dart';
 import 'package:yoru/core/theme/dotline_text.dart';
@@ -157,6 +158,11 @@ class _TranslatedPageState extends State<TranslatedPage> {
     setState(() {
       result.fold(
         (failure) {
+          // The chapter's translation was stopped: the page as it is.
+          if (failure is CancelledFailure) {
+            _status = _Status.idle;
+            return;
+          }
           _status = _Status.failed;
           _error = failure.message;
         },

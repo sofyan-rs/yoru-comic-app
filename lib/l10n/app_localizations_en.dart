@@ -1725,6 +1725,109 @@ class AppLocalizationsEn extends AppLocalizations {
   String get translateChapterAgain => 'Translate chapter again';
 
   @override
+  String get translateMode => 'Translate by';
+
+  @override
+  String get translateModeChapter => 'Chapter';
+
+  @override
+  String get translateModePage => 'Page';
+
+  @override
+  String get translateModeChapterHint =>
+      'The whole chapter at once, starting from the page you\'re on. Names and terms go into a glossary for the comic, so they read the same in every chapter.';
+
+  @override
+  String get translateModePageHint =>
+      'Only the pages near the one you\'re reading, as you go. Fewer tokens, but names may come out differently from page to page.';
+
+  @override
+  String get translateAskEachChapter => 'Ask before each chapter';
+
+  @override
+  String get translateAskEachChapterHint =>
+      'Otherwise it asks once, when you turn translation on';
+
+  @override
+  String get translateChapterConfirm => 'Translate this chapter?';
+
+  @override
+  String translateChapterEstimate(int pages, String model, String tokens) {
+    return '$pages pages with $model, about $tokens tokens.';
+  }
+
+  @override
+  String get translateChapterNextAsk =>
+      'You\'ll be asked again for each chapter.';
+
+  @override
+  String get translateChapterNextAuto =>
+      'The next chapters are translated as you open them, until you turn translation off.';
+
+  @override
+  String get translateChapterStart => 'Translate';
+
+  @override
+  String translateChapterProgress(int done, int total) {
+    return 'Translating $done/$total';
+  }
+
+  @override
+  String translateChapterFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages not translated',
+      one: '1 page not translated',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get translateChapterDone => 'Chapter translated';
+
+  @override
+  String get translateChapterStop => 'Stop translating';
+
+  @override
+  String get translateChapterSkipped => 'Not translated';
+
+  @override
+  String get glossary => 'Glossary';
+
+  @override
+  String get glossaryDescription =>
+      'How names and terms of this comic are written in the translation. It grows as chapters are translated; what you add or change is kept as you set it. Changes apply to pages translated from now on.';
+
+  @override
+  String get glossaryEmpty => 'No names or terms yet';
+
+  @override
+  String get glossaryEmptyMessage =>
+      'They\'re added as chapters are translated, or add your own.';
+
+  @override
+  String get glossaryAdd => 'Add term';
+
+  @override
+  String get glossaryEdit => 'Edit term';
+
+  @override
+  String get glossarySource => 'In the comic';
+
+  @override
+  String get glossaryTarget => 'Translation';
+
+  @override
+  String get glossaryNote => 'Note (optional)';
+
+  @override
+  String get glossaryNoteHint => 'e.g. a girl, the hero\'s sister';
+
+  @override
+  String get glossaryYours => 'Set by you';
+
+  @override
   String get coverAnimation => 'Hero animation';
 
   @override

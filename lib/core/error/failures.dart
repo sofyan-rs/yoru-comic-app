@@ -28,3 +28,9 @@ final class FileFailure extends Failure {
 final class AuthFailure extends Failure {
   const AuthFailure(super.message);
 }
+
+/// Work the user stopped (a chapter's translation cancelled): nothing to
+/// show or retry.
+final class CancelledFailure extends Failure {
+  const CancelledFailure([super.message = 'Cancelled']);
+}

@@ -639,6 +639,64 @@
   "translateErrorServer": "The server has a problem: try again later",
   "translateErrorRefused": "The server refused the request",
   "translateChapterAgain": "Translate chapter again",
+  "translateMode": "Translate by",
+  "translateModeChapter": "Chapter",
+  "translateModePage": "Page",
+  "translateModeChapterHint": "The whole chapter at once, starting from the page you're on. Names and terms go into a glossary for the comic, so they read the same in every chapter.",
+  "translateModePageHint": "Only the pages near the one you're reading, as you go. Fewer tokens, but names may come out differently from page to page.",
+  "translateAskEachChapter": "Ask before each chapter",
+  "translateAskEachChapterHint": "Otherwise it asks once, when you turn translation on",
+  "translateChapterConfirm": "Translate this chapter?",
+  "translateChapterEstimate": "{pages} pages with {model}, about {tokens} tokens.",
+  "@translateChapterEstimate": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      },
+      "model": {
+        "type": "String"
+      },
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "translateChapterNextAsk": "You'll be asked again for each chapter.",
+  "translateChapterNextAuto": "The next chapters are translated as you open them, until you turn translation off.",
+  "translateChapterStart": "Translate",
+  "translateChapterProgress": "Translating {done}/{total}",
+  "@translateChapterProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "translateChapterFailed": "{count, plural, =1{1 page not translated} other{{count} pages not translated}}",
+  "@translateChapterFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "translateChapterDone": "Chapter translated",
+  "translateChapterStop": "Stop translating",
+  "translateChapterSkipped": "Not translated",
+  "glossary": "Glossary",
+  "glossaryDescription": "How names and terms of this comic are written in the translation. It grows as chapters are translated; what you add or change is kept as you set it. Changes apply to pages translated from now on.",
+  "glossaryEmpty": "No names or terms yet",
+  "glossaryEmptyMessage": "They're added as chapters are translated, or add your own.",
+  "glossaryAdd": "Add term",
+  "glossaryEdit": "Edit term",
+  "glossarySource": "In the comic",
+  "glossaryTarget": "Translation",
+  "glossaryNote": "Note (optional)",
+  "glossaryNoteHint": "e.g. a girl, the hero's sister",
+  "glossaryYours": "Set by you",
   "coverAnimation": "Hero animation",
   "coverAnimationDescription": "The cover flies into a comic's details when you open it",
   "settings": "Settings",

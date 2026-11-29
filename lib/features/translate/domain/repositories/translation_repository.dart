@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:fpdart/fpdart.dart';
 import 'package:yoru/core/error/failures.dart';
+import 'package:yoru/features/translate/domain/entities/chapter_progress.dart';
 import 'package:yoru/features/translate/domain/entities/page_translation.dart';
 import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 
@@ -37,6 +38,18 @@ abstract interface class TranslationRepository {
   /// already running are left alone; the others finish as [translate]'s
   /// do (on [completed]), and [translate] for one of them joins this run.
   void translateTogether(List<PageRequest> pages, TranslatorConfig config);
+
+  /// Translates a whole chapter ([pages], in reading order) from the page
+  /// [from] on, then the ones before it: a few pages at a time are read,
+  /// the comic's glossary grows from their text (names and terms, kept for
+  /// its next chapters), and they are translated with it, a few to a
+  /// request. Stored pages count as done; a page running already is left
+  /// to its run; [translate] for a page of the chapter joins this run.
+  ChapterRun translateChapter(
+    List<PageRequest> pages, {
+    required int from,
+    required TranslatorConfig config,
+  });
 
   Future<Either<Failure, PageTranslation>> translate({
     required String pageId,

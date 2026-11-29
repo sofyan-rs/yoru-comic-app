@@ -2,14 +2,19 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yoru/core/error/failures.dart';
 import 'package:yoru/core/network/network_info.dart';
 import 'package:yoru/features/translate/data/datasources/llm_translator.dart';
 import 'package:yoru/features/translate/data/datasources/translation_cache.dart';
 import 'package:yoru/features/translate/data/ocr/paddle_ocr.dart';
 import 'package:yoru/features/translate/data/ocr/text_grouping.dart';
 import 'package:yoru/features/translate/data/repositories/translation_repository_impl.dart';
+import 'package:yoru/features/translate/domain/entities/chapter_progress.dart';
+import 'package:yoru/features/translate/domain/entities/glossary.dart';
 import 'package:yoru/features/translate/domain/entities/page_translation.dart';
 import 'package:yoru/features/translate/domain/entities/translator_config.dart';
+import 'package:yoru/features/translate/domain/repositories/glossary_repository.dart';
+import 'package:yoru/features/translate/domain/usecases/manage_glossary.dart';
 
 class _Online implements NetworkInfo {
   @override
@@ -38,20 +43,77 @@ class _Ocr implements PageOcr {
 }
 
 class _Llm implements LlmTranslator {
+  _Llm({this.terms = const []});
+
+  /// What [findTerms] finds.
+  final List<GlossaryEntry> terms;
   final contexts = <List<String>>[];
   final sent = <List<String>>[];
+  final glossaries = <List<GlossaryEntry>>[];
+  final termRequests = <List<String>>[];
 
   @override
   Future<List<String>> translate(
     List<String> texts, {
     required TranslatorConfig config,
     List<String> context = const [],
+    List<GlossaryEntry> glossary = const [],
   }) async {
     contexts.add(context);
     sent.add(texts);
+    glossaries.add(glossary);
     await Future<void>.delayed(const Duration(milliseconds: 20));
     return [for (final t in texts) 'T:$t'];
   }
+
+  @override
+  Future<List<GlossaryEntry>> findTerms(
+    List<String> texts, {
+    required TranslatorConfig config,
+    List<GlossaryEntry> known = const [],
+  }) async {
+    termRequests.add(texts);
+    return terms;
+  }
+}
+
+/// A chapter's pages: page n (its image a single byte n) reads
+/// "MINA SAYS n".
+class _ChapterOcr implements PageOcr {
+  @override
+  Future<OcrPage> read(
+    Uint8List bytes,
+    OcrScript script, {
+    Uint8List? above,
+  }) async => (
+    width: 600,
+    height: 900,
+    lines: [
+      OcrLine(
+        rect: const ui.Rect.fromLTWH(10, 10, 200, 20),
+        text: 'MINA SAYS ${bytes.first}',
+      ),
+    ],
+  );
+}
+
+class _Glossary implements GlossaryRepository {
+  final _store = <String, List<GlossaryEntry>>{};
+
+  @override
+  List<GlossaryEntry> get(String comic, String language) =>
+      _store['$comic|$language'] ?? const [];
+
+  @override
+  Future<void> save(
+    String comic,
+    String language,
+    List<GlossaryEntry> entries,
+  ) async => _store['$comic|$language'] = entries;
+
+  @override
+  Stream<List<GlossaryEntry>> watch(String comic, String language) =>
+      const Stream.empty();
 }
 
 class _Cache implements TranslationCache {
@@ -84,6 +146,7 @@ void main() {
       _Ocr(),
       llm,
       _Cache(),
+      _Glossary(),
     );
     Future<Uint8List> read() async => Uint8List(0);
 
@@ -112,6 +175,7 @@ void main() {
         _Ocr(),
         llm,
         _Cache(),
+        _Glossary(),
       );
       var reads = 0;
       Future<Uint8List> read() async {
@@ -138,6 +202,7 @@ void main() {
         _Ocr(),
         llm,
         _Cache(),
+        _Glossary(),
       );
       Future<Uint8List> read() async => Uint8List(0);
 
@@ -178,6 +243,7 @@ void main() {
         _Ocr(),
         _Llm(),
         _Cache(),
+        _Glossary(),
       );
       Future<Uint8List> read() async => Uint8List(0);
       final joined = config.joined(true);
@@ -201,4 +267,186 @@ void main() {
       );
     },
   );
+
+  group('translateChapter', () {
+    const chapter = TranslatorConfig(
+      baseUrl: 'https://api.example.com/v1',
+      apiKey: '',
+      model: 'm',
+      language: 'Indonesian',
+      comicKey: 'comic',
+    );
+    final pages = [
+      for (var i = 0; i < 10; i++)
+        (
+          pageId: 'p$i',
+          readImage: () async => Uint8List.fromList([i]),
+          previousPageId: i > 0 ? 'p${i - 1}' : null,
+          readPrevious: null,
+        ),
+    ];
+
+    Future<ChapterProgress> end(ChapterRun run) async {
+      if (!run.progress.finished) {
+        await run.changes.last.timeout(const Duration(seconds: 10));
+      }
+      return run.progress;
+    }
+
+    test('goes from the page on screen, the glossary growing on the way, '
+        'stored pages counted', () async {
+      final llm = _Llm(
+        terms: const [GlossaryEntry(source: 'MINA', target: 'Mina')],
+      );
+      final glossary = _Glossary();
+      final repository = TranslationRepositoryImpl(
+        _Online(),
+        _ChapterOcr(),
+        llm,
+        _Cache(),
+        glossary,
+      );
+      await repository.translate(
+        pageId: 'p0',
+        readImage: pages[0].readImage,
+        config: chapter,
+      );
+      llm.sent.clear();
+      llm.glossaries.clear();
+
+      final run = repository.translateChapter(pages, from: 5, config: chapter);
+      // A page asked for meanwhile joins the run.
+      final seven = await repository.translate(
+        pageId: 'p7',
+        readImage: pages[7].readImage,
+        config: chapter,
+      );
+      expect(seven.isRight(), isTrue);
+      final progress = await end(run);
+
+      expect(progress.done, 10);
+      expect(progress.failed, 0);
+      for (var i = 0; i < 10; i++) {
+        expect(
+          (await repository.cached('p$i', chapter))?.blocks.single.text,
+          'T:MINA SAYS $i',
+        );
+      }
+      // The page on screen and the three after it first, at once, with
+      // the glossary as it was (empty); the rest after the glossary grew.
+      expect(llm.sent.first, [for (var i = 5; i <= 8; i++) 'MINA SAYS $i']);
+      expect(llm.glossaries.first, isEmpty);
+      expect(llm.sent.skip(1).expand((t) => t), [
+        for (final i in [9, 1, 2, 3, 4]) 'MINA SAYS $i',
+      ]);
+      for (final g in llm.glossaries.skip(1)) {
+        expect(g.map((e) => e.target), ['Mina']);
+      }
+      expect(llm.termRequests, hasLength(1));
+      expect(glossary.get('comic', 'Indonesian').single.target, 'Mina');
+      // Each page sent once.
+      expect(llm.sent.expand((t) => t), hasLength(9));
+    });
+
+    test('stopped, pages not started are left with CancelledFailure', () async {
+      final llm = _Llm();
+      final repository = TranslationRepositoryImpl(
+        _Online(),
+        _ChapterOcr(),
+        llm,
+        _Cache(),
+        _Glossary(),
+      );
+      final run = repository.translateChapter(pages, from: 0, config: chapter);
+      run.cancel();
+      final last = await repository.translate(
+        pageId: 'p9',
+        readImage: pages[9].readImage,
+        config: chapter,
+      );
+      expect(last.getLeft().toNullable(), isA<CancelledFailure>());
+      expect(run.progress.cancelled, isTrue);
+      expect(run.progress.finished, isTrue);
+      // Asked for again on its own, the page is translated.
+      final again = await repository.translate(
+        pageId: 'p9',
+        readImage: pages[9].readImage,
+        config: chapter,
+      );
+      expect(again.isRight(), isTrue);
+    });
+
+    test('a comic without a key keeps no glossary', () async {
+      final llm = _Llm(
+        terms: const [GlossaryEntry(source: 'MINA', target: 'Mina')],
+      );
+      final glossary = _Glossary();
+      final repository = TranslationRepositoryImpl(
+        _Online(),
+        _ChapterOcr(),
+        llm,
+        _Cache(),
+        glossary,
+      );
+      await end(repository.translateChapter(pages, from: 0, config: config));
+      expect(llm.termRequests, isEmpty);
+      expect(glossary.get('', 'Indonesian'), isEmpty);
+    });
+  });
+
+  group('glossary', () {
+    test('a term keeps the first translation it was given', () {
+      final merged = mergeGlossary(
+        const [GlossaryEntry(source: 'ミーナ', target: 'Mina', locked: true)],
+        const [
+          GlossaryEntry(source: 'ミーナ', target: 'Meena'),
+          GlossaryEntry(source: ' ティルミナ ', target: 'Tilmina '),
+          GlossaryEntry(source: '', target: 'x'),
+        ],
+      );
+      expect(merged.map((e) => '${e.source}=${e.target}'), [
+        'ミーナ=Mina',
+        'ティルミナ=Tilmina',
+      ]);
+    });
+
+    test('a request carries only the terms its texts use', () {
+      const glossary = [
+        GlossaryEntry(source: 'Mina', target: 'Mina'),
+        GlossaryEntry(source: 'World Tree', target: 'Pohon Dunia'),
+      ];
+      expect(
+        glossaryFor(glossary, ['THE WORLDTREE IS SICK']).map((e) => e.source),
+        ['World Tree'],
+      );
+      expect(glossaryFor(glossary, ['HELLO']), isEmpty);
+    });
+
+    test('the reader\'s entries are locked and replace by source', () async {
+      final store = _Glossary();
+      final manage = ManageGlossary(store);
+      await store.save('c', 'Indonesian', const [
+        GlossaryEntry(source: 'A', target: 'a'),
+        GlossaryEntry(source: 'B', target: 'b'),
+      ]);
+      await manage.put(
+        'c',
+        'Indonesian',
+        const GlossaryEntry(source: 'A', target: 'Ay'),
+        replacing: const GlossaryEntry(source: 'A', target: 'a'),
+      );
+      await manage.put(
+        'c',
+        'Indonesian',
+        const GlossaryEntry(source: 'C ', target: ' c'),
+      );
+      expect(
+        store.get('c', 'Indonesian').map((e) => '${e.source}=${e.target}'),
+        ['A=Ay', 'B=b', 'C=c'],
+      );
+      expect(store.get('c', 'Indonesian').first.locked, isTrue);
+      await manage.remove('c', 'Indonesian', store.get('c', 'Indonesian')[1]);
+      expect(store.get('c', 'Indonesian'), hasLength(2));
+    });
+  });
 }

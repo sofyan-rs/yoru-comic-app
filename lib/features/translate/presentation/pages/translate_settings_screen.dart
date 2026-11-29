@@ -219,6 +219,13 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
     void setUppercase(bool on) => context.read<SettingsCubit>().update(
       (s) => s.copyWith(translateUppercase: on),
     );
+    final (byChapter, askEachChapter) = context.select(
+      (SettingsCubit s) =>
+          (s.state.translateMode == 'chapter', s.state.translateAskEachChapter),
+    );
+    void setAskEachChapter(bool on) => context.read<SettingsCubit>().update(
+      (s) => s.copyWith(translateAskEachChapter: on),
+    );
     final style = DotlineText.body.copyWith(color: c.ink);
 
     Widget label(String text) => Padding(
@@ -432,6 +439,49 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
                           hintText: AppText.t.translateNotesHint,
                         ),
                       ),
+                      // ML Kit goes page by page: no glossary to keep.
+                      label(AppText.t.translateMode),
+                      SegmentedControl<String>(
+                        selected: byChapter ? 'chapter' : 'page',
+                        onChanged: (mode) => context
+                            .read<SettingsCubit>()
+                            .update((s) => s.copyWith(translateMode: mode)),
+                        segments: [
+                          Segment(
+                            value: 'chapter',
+                            label: AppText.t.translateModeChapter,
+                          ),
+                          Segment(
+                            value: 'page',
+                            label: AppText.t.translateModePage,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: DotSpace.s3),
+                      Text(
+                        byChapter
+                            ? AppText.t.translateModeChapterHint
+                            : AppText.t.translateModePageHint,
+                        style: DotlineText.bodyS.copyWith(color: c.inkFaint),
+                      ),
+                      if (byChapter) ...[
+                        const SizedBox(height: DotSpace.s3),
+                        ListGroup(
+                          children: [
+                            ListRow(
+                              title: AppText.t.translateAskEachChapter,
+                              subtitle: AppText.t.translateAskEachChapterHint,
+                              trailing: DotSwitch(
+                                value: askEachChapter,
+                                semanticLabel:
+                                    AppText.t.translateAskEachChapter,
+                                onChanged: setAskEachChapter,
+                              ),
+                              onTap: () => setAskEachChapter(!askEachChapter),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                     label(AppText.t.translateLettering),
                     ListGroup(
