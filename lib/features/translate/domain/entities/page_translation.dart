@@ -11,6 +11,7 @@ class TextBlock {
     this.letterSize,
     this.dark = false,
     this.vertical,
+    this.balloon,
   });
 
   factory TextBlock.fromJson(Map<String, dynamic> json) => TextBlock(
@@ -22,6 +23,15 @@ class TextBlock {
     letterSize: (json['s'] as num?)?.toDouble(),
     dark: json['d'] == true,
     vertical: json['v'] as bool?,
+    balloon: switch (json['bl']) {
+      [final num l, final num t, final num r, final num b] => (
+        left: l.toDouble(),
+        top: t.toDouble(),
+        right: r.toDouble(),
+        bottom: b.toDouble(),
+      ),
+      _ => null,
+    },
   );
 
   final double left;
@@ -44,6 +54,10 @@ class TextBlock {
   /// not known (stored before it was).
   final bool? vertical;
 
+  /// The balloon around the original, in fractions of the page as the box
+  /// is: the room the translation may take. Null when none was found.
+  final ({double left, double top, double right, double bottom})? balloon;
+
   double get width => right - left;
   double get height => bottom - top;
 
@@ -56,6 +70,7 @@ class TextBlock {
     's': ?letterSize,
     if (dark) 'd': true,
     'v': ?vertical,
+    if (balloon case final b?) 'bl': [b.left, b.top, b.right, b.bottom],
   };
 
   @override

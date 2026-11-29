@@ -217,6 +217,27 @@ void main() {
       expect(blocks.single.text, 'Um yeah. I did,');
     });
 
+    test('a block keeps the balloon it is in, not a block of lettering', () {
+      const balloon = ui.Rect.fromLTWH(80, 80, 200, 100);
+      final blocks = groupLines(
+        const [
+          OcrLine(rect: ui.Rect.fromLTWH(100, 100, 120, 20), text: 'IN'),
+          OcrLine(rect: ui.Rect.fromLTWH(500, 100, 120, 20), text: 'OUT'),
+        ],
+        regions: const [
+          OcrRegion(rect: balloon, kind: OcrRegionKind.bubble),
+          OcrRegion(
+            rect: ui.Rect.fromLTWH(490, 90, 140, 40),
+            kind: OcrRegionKind.freeText,
+          ),
+        ],
+      );
+      expect(blocks.map((b) => (b.text, b.balloon)), [
+        ('IN', balloon),
+        ('OUT', null),
+      ]);
+    });
+
     test('a nested caption goes to the smallest balloon holding it', () {
       final blocks = groupLines(
         const [
@@ -454,6 +475,60 @@ void main() {
       expect(b.rect.width, greaterThan(60));
       expect(b.rect.height, greaterThan(40));
       expect((b.rect.center - area.center).distance, lessThan(1));
+    });
+
+    test('in a balloon, the text takes the room it needs inside it', () {
+      // Narrow columns in a wide round balloon.
+      const area = ui.Rect.fromLTWH(400, 300, 60, 200);
+      const balloon = ui.Rect.fromLTWH(320, 260, 220, 280);
+      const text = 'SYUKURLAH POKOKNYA!!';
+      final b = layoutBubble(
+        area,
+        text,
+        bounds: bounds,
+        maxFontSize: 14,
+        minFontSize: 10,
+        balloon: balloon,
+      );
+      // The full size, in a box around the lettering, inside the balloon.
+      expect(b.fontSize, 14);
+      expect(b.rect.contains(area.center), isTrue);
+      expect(b.rect.width, greaterThan(area.width));
+      final inside = ui.Rect.fromCenter(
+        center: balloon.center,
+        width: balloon.width * 0.78,
+        height: balloon.height * 0.78,
+      ).expandToInclude(area.inflate(2));
+      expect(inside.inflate(0.5).contains(b.rect.topLeft), isTrue);
+      expect(inside.inflate(0.5).contains(b.rect.bottomRight), isTrue);
+      // Text that fits the lettering's box keeps it.
+      final small = layoutBubble(
+        area,
+        'YA',
+        bounds: bounds,
+        maxFontSize: 14,
+        balloon: balloon,
+      );
+      expect(small.rect, area.inflate(2));
+    });
+
+    test('a box grows up to the lettering next to it, and away from it', () {
+      // Two blocks side by side in one wide balloon.
+      const area = ui.Rect.fromLTWH(200, 300, 60, 200);
+      const next = ui.Rect.fromLTWH(275, 300, 60, 200);
+      const balloon = ui.Rect.fromLTWH(80, 260, 320, 280);
+      final b = layoutBubble(
+        area,
+        'SYUKURLAH POKOKNYA!!',
+        bounds: bounds,
+        maxFontSize: 14,
+        minFontSize: 10,
+        balloon: balloon,
+        avoid: const [next],
+      );
+      expect(b.rect.right, lessThanOrEqualTo(next.left - 2 + 0.01));
+      expect(b.rect.left, lessThan(area.left - 20));
+      expect(b.fontSize, 14);
     });
 
     test('vertical writing widens its box before its letters shrink', () {

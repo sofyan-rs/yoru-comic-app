@@ -300,12 +300,18 @@ class _TranslatedPageState extends State<TranslatedPage> {
     return _laidOut = Stack(
       clipBehavior: Clip.none,
       children: [
-        for (final b in translation.blocks)
+        for (final (i, b) in translation.blocks.indexed)
           _bubble(
             b,
             uppercase ? b.text.toUpperCase() : b.text,
             image: image,
             scaler: scaler,
+            // The other blocks' lettering, which this one must not cover
+            // when it grows (two balloons side by side).
+            avoid: [
+              for (final (j, other) in translation.blocks.indexed)
+                if (j != i) _area(other, image),
+            ],
           ),
       ],
     );
@@ -319,32 +325,54 @@ class _TranslatedPageState extends State<TranslatedPage> {
   Object? _laidOutFor;
 
   /// [block] placed on the [image] rect, as [layoutBubble] lays it out.
+  /// [block]'s box (around its original lettering) on the [image] rect.
+  Rect _area(TextBlock block, Rect image) {
+    final area = _onImage(
+      image,
+      block.left,
+      block.top,
+      block.right,
+      block.bottom,
+    );
+    // Cut by the seam: it reaches into the page above, past the gap.
+    return block.top < 0
+        ? Rect.fromLTRB(
+            area.left,
+            area.top - widget.seamGap,
+            area.right,
+            area.bottom,
+          )
+        : area;
+  }
+
+  static Rect _onImage(Rect image, double l, double t, double r, double b) =>
+      Rect.fromLTRB(
+        image.left + l * image.width,
+        image.top + t * image.height,
+        image.left + r * image.width,
+        image.top + b * image.height,
+      );
+
   Widget _bubble(
     TextBlock block,
     String text, {
     required Rect image,
     required TextScaler scaler,
+    List<Rect> avoid = const [],
   }) {
-    Rect onImage(double l, double t, double r, double b) => Rect.fromLTRB(
-      image.left + l * image.width,
-      image.top + t * image.height,
-      image.left + r * image.width,
-      image.top + b * image.height,
-    );
+    Rect onImage(double l, double t, double r, double b) =>
+        _onImage(image, l, t, r, b);
     final sizes = bubbleFontSizes(block.letterSize, image.width);
-    var area = onImage(block.left, block.top, block.right, block.bottom);
-    // Cut by the seam: it reaches into the page above, past the gap.
-    if (block.top < 0) {
-      area = Rect.fromLTRB(
-        area.left,
-        area.top - widget.seamGap,
-        area.right,
-        area.bottom,
-      );
-    }
+    final area = _area(block, image);
+    final balloon = switch (block.balloon) {
+      final b? => onImage(b.left, b.top, b.right, b.bottom),
+      null => null,
+    };
     final layout = layoutBubble(
       area,
       text,
+      balloon: balloon,
+      avoid: avoid,
       bounds: image.expandToInclude(area),
       maxFontSize: sizes.max,
       minFontSize: sizes.min,
@@ -422,6 +450,10 @@ double bubbleMaxFontSize(double pageWidth) =>
 /// Smallest size worth reading; below it the bubble grows instead.
 const _minFontSize = 9.0;
 
+/// Share of a balloon's width and height its translation may take: a
+/// round balloon's inside, clear of its outline.
+const _balloonInside = 0.78;
+
 /// How many times its width the box of vertical writing may grow to,
 /// sideways, before its lettering gets smaller than [layoutBubble]'s
 /// `minFontSize`: the balloon around a stack of columns is wider than they
@@ -429,7 +461,14 @@ const _minFontSize = 9.0;
 const _verticalWiden = 1.8;
 
 /// Lays out [text] over [area], the box around the original lettering
-/// the OCR found, kept inside [bounds] (the image): the box a hair larger
+/// the OCR found, kept inside [bounds] (the image). In a [balloon] (the one
+/// the detector found around it), at the largest size up to [maxFontSize]
+/// that fits a box between the lettering's and the balloon's inside
+/// ([_balloonInside]), the smallest box that gives it. A box grows as far
+/// as it may on every side but the one facing another block of [avoid]
+/// (the page's others), where it stops just short of its lettering.
+/// Otherwise the box a
+/// hair larger
 /// (so no letter edge shows) at the largest size from [maxFontSize] down to
 /// [minFontSize] whose wrapped lines fit without splitting a word; for
 /// [vertical] writing (a box of narrow columns in a wider balloon), the box
@@ -447,6 +486,8 @@ BubbleLayout layoutBubble(
   double maxFontSize = 18,
   double minFontSize = _minFontSize,
   bool vertical = false,
+  Rect? balloon,
+  List<Rect> avoid = const [],
 }) {
   final letters = area.inflate(2).intersect(bounds);
   double padFor(Rect r) => (r.shortestSide * 0.04).clamp(1.5, 3.0);
@@ -535,22 +576,112 @@ BubbleLayout layoutBubble(
     );
   }
 
+  double overlap(Rect a, Rect b) {
+    final i = a.intersect(b);
+    return i.width > 0 && i.height > 0 ? i.width * i.height : 0;
+  }
+
+  /// [rect] cut back, on the side facing each block of [avoid] it would
+  /// cover more of than the lettering does, to just short of it; never into
+  /// the lettering.
+  Rect clip(Rect rect) {
+    const gap = 2.0;
+    const slack = 4.0;
+    var r = rect;
+    for (final other in avoid) {
+      if (overlap(r, other) <= overlap(letters, other) + 1) continue;
+      final cuts = [
+        if (other.left >= letters.right - slack)
+          Rect.fromLTRB(
+            r.left,
+            r.top,
+            max(letters.right, other.left - gap),
+            r.bottom,
+          ),
+        if (other.right <= letters.left + slack)
+          Rect.fromLTRB(
+            min(letters.left, other.right + gap),
+            r.top,
+            r.right,
+            r.bottom,
+          ),
+        if (other.top >= letters.bottom - slack)
+          Rect.fromLTRB(
+            r.left,
+            r.top,
+            r.right,
+            max(letters.bottom, other.top - gap),
+          ),
+        if (other.bottom <= letters.top + slack)
+          Rect.fromLTRB(
+            r.left,
+            min(letters.top, other.bottom + gap),
+            r.right,
+            r.bottom,
+          ),
+      ];
+      // Over the lettering already: nothing to keep clear of.
+      if (cuts.isEmpty) continue;
+      // Of the ways to clear it, the one that keeps the most room.
+      r = cuts.reduce(
+        (a, b) => a.width * a.height >= b.width * b.height ? a : b,
+      );
+    }
+    return r;
+  }
+
+  if (balloon != null) {
+    final room = clip(
+      Rect.fromCenter(
+        center: balloon.center,
+        width: balloon.width * _balloonInside,
+        height: balloon.height * _balloonInside,
+      ).expandToInclude(letters).intersect(bounds),
+    );
+    // Measured as little as it can be: laid out when a page shows, on the
+    // UI thread. The full size in the smallest box it fits; else the
+    // largest size the room takes, in the smallest box that holds it.
+    const steps = 6;
+    Rect at(int step) => Rect.lerp(letters, room, step / steps)!;
+    for (var step = 0; step <= steps; step++) {
+      if (fits(at(step), maxFontSize)) {
+        return (
+          rect: at(step),
+          fontSize: maxFontSize,
+          padding: padFor(at(step)),
+        );
+      }
+    }
+    final size =
+        bestSize(room, minFontSize) ??
+        bestSize(room, min(minFontSize, _minFontSize));
+    if (size != null) {
+      for (var step = 0; step <= steps; step++) {
+        if (step == steps || fits(at(step), size)) {
+          return (rect: at(step), fontSize: size, padding: padFor(at(step)));
+        }
+      }
+    }
+  }
+
   final atSize = bestSize(letters, minFontSize);
   if (atSize != null) {
     return (rect: letters, fontSize: atSize, padding: padFor(letters));
   }
 
-  if (vertical) {
+  if (vertical && balloon == null) {
     const steps = 6;
-    final widest = min(letters.width * _verticalWiden, bounds.width);
-    for (var step = 1; step <= steps; step++) {
-      final rect = within(
+    final widest = clip(
+      within(
         Rect.fromCenter(
           center: letters.center,
-          width: letters.width + (widest - letters.width) * step / steps,
+          width: min(letters.width * _verticalWiden, bounds.width),
           height: letters.height,
         ),
-      );
+      ),
+    );
+    for (var step = 1; step <= steps; step++) {
+      final rect = Rect.lerp(letters, widest, step / steps)!;
       if (bestSize(rect, minFontSize) case final size?) {
         return (rect: rect, fontSize: size, padding: padFor(rect));
       }

@@ -97,10 +97,15 @@ class OcrBlock {
     required this.letterSize,
     this.dark = false,
     this.vertical = false,
+    this.balloon,
   });
 
   final Rect rect;
   final String text;
+
+  /// The balloon the detector found around it, if any: the room its
+  /// translation may take.
+  final Rect? balloon;
 
   /// Most of its lines are on a dark background.
   final bool dark;
@@ -190,12 +195,17 @@ List<OcrBlock> groupLines(
   }
 
   final groups = <int, List<OcrLine>>{};
+  final balloons = <int, Rect>{};
   for (var i = 0; i < lines.length; i++) {
-    (groups[find(i)] ??= []).add(lines[i]);
+    final root = find(i);
+    (groups[root] ??= []).add(lines[i]);
+    if (home[i] case final at? when regions[at].kind == OcrRegionKind.bubble) {
+      balloons[root] ??= regions[at].rect;
+    }
   }
 
   final blocks = <OcrBlock>[];
-  for (final group in groups.values) {
+  for (final MapEntry(key: root, value: group) in groups.entries) {
     final vertical = group.where((l) => l.vertical).length * 2 > group.length;
     // Columns right to left; lines top to bottom, and pieces of one line
     // (a balloon puts side by side) left to right.
@@ -222,6 +232,7 @@ List<OcrBlock> groupLines(
         ]),
         dark: group.where((l) => l.dark).length * 2 > group.length,
         vertical: vertical,
+        balloon: balloons[root],
       ),
     );
   }

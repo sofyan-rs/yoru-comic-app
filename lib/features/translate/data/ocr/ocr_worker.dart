@@ -65,6 +65,11 @@ typedef OcrRequest = ({
   /// The balloon detector; null to group lines without it.
   String? regions,
 
+  /// Each balloon's lines read again from the balloon alone, larger
+  /// (vertical Japanese and Chinese, whose small columns the page's
+  /// detector misses).
+  bool readBalloons,
+
   /// Long side the detector sees ([OcrScript.detectSide]).
   int detectSide,
 });
@@ -179,6 +184,53 @@ class _Engine {
   /// A balloon found with less confidence is not one.
   static const _minRegionScore = 0.5;
 
+  /// A balloon is read again this many times larger than its size on the
+  /// page, within these long sides: small lettering the page's detector
+  /// saw too small to find shows.
+  static const _balloonZoom = 2.0;
+  static const _minBalloonSide = 320;
+  static const _maxBalloonSide = 960;
+
+  /// [boxes] (the page's lines) with each balloon of [regions] read again
+  /// alone, larger: seeing the page whole, the detector misses columns of
+  /// small vertical lettering, or a whole balloon, and joins columns with
+  /// the ruby beside them. The lines found in a balloon replace the page's
+  /// there; a balloon where none are found keeps the page's.
+  Future<List<Rect>> _balloonLines(
+    _Rgba image,
+    List<Rect> boxes,
+    List<OcrRegionResult> regions,
+    OrtSession detector,
+  ) async {
+    final page = Rect.fromLTWH(
+      0,
+      0,
+      image.width.toDouble(),
+      image.height.toDouble(),
+    );
+    var out = boxes;
+    for (final g in regions) {
+      if (g.kind != OcrRegionKind.bubble.index) continue;
+      final balloon = Rect.fromLTRB(g.left, g.top, g.right, g.bottom);
+      if (balloon.shortestSide < 24) continue;
+      final area = balloon.inflate(balloon.shortestSide * 0.03).intersect(page);
+      final side = (area.longestSide * _balloonZoom)
+          .clamp(_minBalloonSide, _maxBalloonSide)
+          .round();
+      final found = [
+        for (final b in await _detect(image, area, detector, side))
+          if (balloon.contains(b.center)) b,
+      ];
+      if (found.isEmpty) continue;
+      out = [
+        for (final b in out)
+          if (!balloon.contains(b.center)) b,
+        ...found,
+      ];
+    }
+    return out;
+  }
+
   Future<OrtSession> _session(String path) =>
       _sessions[path] ??= _runtime.createSession(path);
 
@@ -240,7 +292,7 @@ class _Engine {
     final detector = await _session(r.detection);
     final sliceHeight = (image.width * _maxSliceAspect).round();
     final starts = sliceStarts(image.height, sliceHeight);
-    final boxes = <Rect>[];
+    var boxes = <Rect>[];
     for (final (i, start) in starts.indexed) {
       final end = min(image.height, start + sliceHeight);
       final ownTop = i == 0 ? 0.0 : (start + starts[i - 1] + sliceHeight) / 2;
@@ -258,6 +310,19 @@ class _Engine {
         if (centre >= ownTop && centre <= ownBottom) boxes.add(box);
       }
     }
+    final regionModel = r.regions;
+    var regions = const <OcrRegionResult>[];
+    if (regionModel != null) {
+      try {
+        regions = await _regions(image, await _session(regionModel));
+      } catch (e) {
+        // The lines are grouped without it.
+        debugPrint('OCR: balloon detector failed: $e');
+      }
+    }
+    if (r.readBalloons && regions.isNotEmpty) {
+      boxes = await _balloonLines(image, boxes, regions, detector);
+    }
     final read = boxes.isEmpty
         ? const <OcrResult>[]
         : await _recognize(
@@ -266,16 +331,6 @@ class _Engine {
             await _session(r.recognition),
             await _dictionary(r.dictionary),
           );
-    final regionModel = r.regions;
-    var regions = const <OcrRegionResult>[];
-    if (regionModel != null && read.isNotEmpty) {
-      try {
-        regions = await _regions(image, await _session(regionModel));
-      } catch (e) {
-        // The lines are grouped without it.
-        debugPrint('OCR: balloon detector failed: $e');
-      }
-    }
     final lines = seam == 0
         ? read
         : [

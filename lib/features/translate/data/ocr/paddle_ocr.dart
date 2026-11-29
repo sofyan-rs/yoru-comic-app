@@ -62,6 +62,7 @@ class PaddleOcr implements PageOcr {
         recognition: files.recognition,
         dictionary: files.dictionary,
         regions: files.regions,
+        readBalloons: script == OcrScript.cjk,
         detectSide: script.detectSide,
       ));
     } on UndecodablePage {
@@ -84,6 +85,7 @@ class PaddleOcr implements PageOcr {
           recognition: files.recognition,
           dictionary: files.dictionary,
           regions: files.regions,
+          readBalloons: script == OcrScript.cjk,
           detectSide: script.detectSide,
         ));
       } finally {

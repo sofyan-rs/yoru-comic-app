@@ -446,6 +446,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
               letterSize: b.letterSize,
               dark: b.dark,
               vertical: b.vertical,
+              balloon: b.balloon,
             ),
       ],
     );
@@ -541,6 +542,15 @@ class TranslationRepositoryImpl implements TranslationRepository {
               letterSize: b.letterSize / page.width,
               dark: b.dark,
               vertical: b.vertical,
+              balloon: switch (b.balloon) {
+                final r? => (
+                  left: r.left / page.width,
+                  top: r.top / page.height,
+                  right: r.right / page.width,
+                  bottom: r.bottom / page.height,
+                ),
+                null => null,
+              },
             ),
       ],
     );
