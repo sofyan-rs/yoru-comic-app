@@ -130,6 +130,15 @@ class LlmTranslatorImpl implements LlmTranslator {
     for (final (n, i) in missing.indexed) {
       first[i] = again[n];
     }
+    // Most of them left out twice: the model did not follow the format.
+    // A failure (the page offers to try again), not balloons dropped as
+    // if they were noise.
+    final still = first.where((t) => t == null).length;
+    if (still * 2 > texts.length) {
+      throw ServerException(
+        'The model left out $still of ${texts.length} texts',
+      );
+    }
     return [for (final t in first) t ?? ''];
   }
 
@@ -152,7 +161,14 @@ class LlmTranslatorImpl implements LlmTranslator {
       what: '${texts.length} texts',
     );
     try {
-      return parseAnswer(content, texts.length);
+      final answer = parseAnswer(content, texts.length);
+      if (answer.contains(null)) {
+        final head = content.length > 300
+            ? '${content.substring(0, 300)}…'
+            : content;
+        debugPrint('Translate: answer leaving texts out: $head');
+      }
+      return answer;
     } on FormatException catch (e) {
       debugPrint('Translate: unreadable answer: $content');
       throw ServerException('Unreadable answer from the model: ${e.message}');
@@ -380,7 +396,7 @@ String translatePrompt(
 Translate comic text (manga, manhwa, manhua) into $language like a good fan translation: natural, spoken $language, not word for word.${comic.isEmpty ? '' : '\nThe comic: "$comic".'}
 Input: {"glossary": {...}, "before": [...], "texts": {"1": "...", ...}}. "texts": balloons, captions and signs in reading order (one page or a few), read by OCR, so letters may be misread, words run together ("YOUREHUGE") or a balloon cut short: translate what is there, fixing obvious mistakes. "glossary": how to write names and terms, always as given (a note in brackets is for you, not the translation). "before": lines translated just before, for consistent names, address and tone; do not translate them.
 One translation per number: never merge or split. Keep it short, keep each speaker's tone, keep names as they are. Spoken sounds (ah, ugh) are dialogue; sound effects drawn in the art (BOOM, 쾅) get "".${style == null ? '' : '\n$style'}${notes.isEmpty ? '' : '\nThe reader asks: $notes'}
-Reply with JSON only: {"1": "...", ...}, every number. "" only for what clearly is not story (noise, page number, watermark, credits, cover title, plugs); when in doubt, translate.''';
+Reply with JSON only: {"1": "...", ...}, every number, at the top level (not inside "texts"). "" only for what clearly is not story (noise, page number, watermark, credits, cover title, plugs); when in doubt, translate.''';
 }
 
 /// Instructions for [LlmTranslator.findTerms]: the names and terms of a
@@ -453,8 +469,12 @@ List<String?> parseAnswer(String content, int count) {
     if (found.isEmpty) rethrow;
     json = found;
   }
-  if (json is Map && json['translations'] is Object) {
-    json = json['translations'];
+  // Wrapped: as asked of some models, or the input's shape copied back
+  // (`{"texts": {"1": ...}}`, a small model given a glossary).
+  for (final wrapper in const ['translations', 'texts']) {
+    if (json is Map && json[wrapper] is Object && json['1'] == null) {
+      json = json[wrapper];
+    }
   }
   String? text(Object? v) => v?.toString().trim();
   return switch (json) {

@@ -334,14 +334,15 @@ void main() {
           'T:MINA SAYS $i',
         );
       }
-      // The page on screen and the three after it first, at once, with
-      // the glossary as it was (empty); the rest after the glossary grew.
-      expect(llm.sent.first, [for (var i = 5; i <= 8; i++) 'MINA SAYS $i']);
-      expect(llm.glossaries.first, isEmpty);
-      expect(llm.sent.skip(1).expand((t) => t), [
+      // The page on screen alone first, then the three after it, with the
+      // glossary as it was (empty); the rest after the glossary grew.
+      expect(llm.sent[0], ['MINA SAYS 5']);
+      expect(llm.sent[1], [for (var i = 6; i <= 8; i++) 'MINA SAYS $i']);
+      expect(llm.glossaries.take(2), everyElement(isEmpty));
+      expect(llm.sent.skip(2).expand((t) => t), [
         for (final i in [9, 1, 2, 3, 4]) 'MINA SAYS $i',
       ]);
-      for (final g in llm.glossaries.skip(1)) {
+      for (final g in llm.glossaries.skip(2)) {
         expect(g.map((e) => e.target), ['Mina']);
       }
       expect(llm.termRequests, hasLength(1));

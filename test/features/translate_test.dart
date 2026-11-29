@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:yoru/core/constants/texts.dart';
+import 'package:yoru/core/error/exceptions.dart';
 import 'package:dio/dio.dart';
 
 import 'dart:typed_data';
@@ -20,7 +23,71 @@ import 'package:yoru/features/translate/domain/entities/page_translation.dart';
 import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 import 'package:yoru/features/translate/presentation/widgets/translated_page.dart';
 
+/// A chat server that answers every request with [content], counting them.
+class _Answer implements HttpClientAdapter {
+  _Answer(this.content);
+
+  final String content;
+  var requests = 0;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests++;
+    return ResponseBody.fromString(
+      jsonEncode({
+        'choices': [
+          {
+            'message': {'content': content},
+          },
+        ],
+      }),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 void main() {
+  group('LlmTranslatorImpl', () {
+    const config = TranslatorConfig(
+      baseUrl: 'https://api.example.com/v1',
+      apiKey: '',
+      model: 'm',
+      language: 'Indonesian',
+    );
+    LlmTranslatorImpl translator(_Answer answer) => LlmTranslatorImpl(
+      Dio()..httpClientAdapter = answer,
+      MlKitTranslation(),
+    );
+
+    test('a few texts left out twice stay empty', () async {
+      final answer = _Answer('{"1":"A"}');
+      final out = await translator(answer)
+          .translate(['x', 'y', 'z'], config: config);
+      // The first answer, then the two left out asked again: one of them.
+      expect(out, ['A', 'A', '']);
+      expect(answer.requests, 2);
+    });
+
+    test('most texts left out twice fail, not dropped as noise', () async {
+      final answer = _Answer('{"note":"sure"}');
+      await expectLater(
+        translator(answer).translate(['x', 'y', 'z'], config: config),
+        throwsA(isA<ServerException>()),
+      );
+      expect(answer.requests, 2);
+    });
+  });
+
   group('dbBoxes', () {
     /// A [w] × [h] map with [boxes] filled at [value].
     Float32List map(int w, int h, List<ui.Rect> boxes, {double value = 0.9}) {
@@ -293,6 +360,27 @@ void main() {
       expect(columnCuts(box(56, [(4, 34), (44, 52)]), 56, 100), [(0, 39)]);
     });
 
+    test('stackCoverage finds a column the page missed', () {
+      // A balloon's lettering, three columns wide.
+      const text = ui.Rect.fromLTWH(100, 100, 90, 200);
+      ui.Rect column(double left) => ui.Rect.fromLTWH(left, 100, 28, 200);
+      expect(
+        stackCoverage([column(100), column(131), column(162)], text),
+        greaterThan(0.9),
+      );
+      // The middle one missed.
+      expect(stackCoverage([column(100), column(162)], text), lessThan(0.75));
+      expect(stackCoverage(const [], text), 0);
+      // Lines stack downwards.
+      expect(
+        stackCoverage(const [
+          ui.Rect.fromLTWH(100, 100, 90, 60),
+          ui.Rect.fromLTWH(100, 170, 90, 60),
+        ], text),
+        closeTo(0.6, 1e-9),
+      );
+    });
+
     test('a column found twice is read once', () {
       final boxes = distinctColumns(const [
         // One column, and the same column as half of a two-column box
@@ -339,6 +427,16 @@ void main() {
         'A',
         'B',
       ]);
+      // The input's shape copied back, glossary and all.
+      expect(
+        parseTranslations(
+          '{"glossary":{"ミーナ":"Mina"},"texts":{"1":"A","2":"B"}}',
+          2,
+        ),
+        ['A', 'B'],
+      );
+      // A text that says "texts" is not a wrapper.
+      expect(parseTranslations('{"1":"A","texts":"x"}', 1), ['A']);
     });
 
     test('a skipped number stays empty without shifting the rest', () {

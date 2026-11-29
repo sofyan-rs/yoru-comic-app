@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
@@ -93,4 +94,28 @@ List<Rect> distinctColumns(List<Rect> boxes) {
     if (!repeat) kept.add(box);
   }
   return kept;
+}
+
+/// How much of [text] (a balloon's lettering, as the balloon detector found
+/// it) [lines] cover across the way they stack, 0 to 1: along its width
+/// for columns of vertical writing (most of [lines] taller than wide),
+/// along its height for lines. A column or line the page's detector missed
+/// leaves a gap.
+double stackCoverage(List<Rect> lines, Rect text) {
+  if (lines.isEmpty || text.width <= 0 || text.height <= 0) return 0;
+  final vertical = lines.where(isVerticalBox).length * 2 > lines.length;
+  final spans = [
+    for (final l in lines)
+      vertical
+          ? (max(l.left, text.left), min(l.right, text.right))
+          : (max(l.top, text.top), min(l.bottom, text.bottom)),
+  ].where((s) => s.$2 > s.$1).toList()..sort((a, b) => a.$1.compareTo(b.$1));
+  var covered = 0.0;
+  var end = double.negativeInfinity;
+  for (final (from, to) in spans) {
+    if (to <= end) continue;
+    covered += to - max(from, end);
+    end = to;
+  }
+  return covered / (vertical ? text.width : text.height);
 }

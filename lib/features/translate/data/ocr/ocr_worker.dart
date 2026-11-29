@@ -191,11 +191,18 @@ class _Engine {
   static const _minBalloonSide = 320;
   static const _maxBalloonSide = 960;
 
+  /// A balloon whose lettering ([OcrRegionKind.textInBubble]) the page's
+  /// lines cover this much of, across the way they stack
+  /// ([stackCoverage]), is read well: not read again (each balloon read
+  /// again takes about 90 ms on a phone).
+  static const _readWell = 0.75;
+
   /// [boxes] (the page's lines) with each balloon of [regions] read again
   /// alone, larger: seeing the page whole, the detector misses columns of
-  /// small vertical lettering, or a whole balloon, and joins columns with
-  /// the ruby beside them. The lines found in a balloon replace the page's
-  /// there; a balloon where none are found keeps the page's.
+  /// small vertical lettering, or a whole balloon. The lines found in a
+  /// balloon replace the page's there; a balloon where none are found keeps
+  /// the page's. A balloon the page's lines already cover ([_readWell]) is
+  /// left as it is.
   Future<List<Rect>> _balloonLines(
     _Rgba image,
     List<Rect> boxes,
@@ -209,10 +216,28 @@ class _Engine {
       image.height.toDouble(),
     );
     var out = boxes;
+    var reread = 0;
     for (final g in regions) {
       if (g.kind != OcrRegionKind.bubble.index) continue;
       final balloon = Rect.fromLTRB(g.left, g.top, g.right, g.bottom);
       if (balloon.shortestSide < 24) continue;
+      final lettering = [
+        for (final t in regions)
+          if (t.kind == OcrRegionKind.textInBubble.index &&
+              balloon.contains(
+                Offset((t.left + t.right) / 2, (t.top + t.bottom) / 2),
+              ))
+            Rect.fromLTRB(t.left, t.top, t.right, t.bottom),
+      ];
+      if (lettering.isNotEmpty) {
+        final text = lettering.reduce((a, b) => a.expandToInclude(b));
+        final inside = [
+          for (final b in out)
+            if (balloon.contains(b.center)) b,
+        ];
+        if (stackCoverage(inside, text) >= _readWell) continue;
+      }
+      reread++;
       final area = balloon.inflate(balloon.shortestSide * 0.03).intersect(page);
       final side = (area.longestSide * _balloonZoom)
           .clamp(_minBalloonSide, _maxBalloonSide)
@@ -228,8 +253,12 @@ class _Engine {
         ...found,
       ];
     }
+    _rereadBalloons = reread;
     return out;
   }
+
+  /// Balloons the last page read again, for the log.
+  var _rereadBalloons = 0;
 
   Future<OrtSession> _session(String path) =>
       _sessions[path] ??= _runtime.createSession(path);
@@ -243,6 +272,15 @@ class _Engine {
       );
 
   Future<OcrPageResult> read(OcrRequest r) async {
+    // Where the time goes, for the log: one line a page.
+    final watch = Stopwatch()..start();
+    var lap = 0;
+    int took() {
+      final ms = watch.elapsedMilliseconds - lap;
+      lap = watch.elapsedMilliseconds;
+      return ms;
+    }
+
     final data = r.data.materialize().asUint8List();
     _Rgba image;
     if (r.encoded) {
@@ -287,6 +325,8 @@ class _Engine {
       }
     }
 
+    final decodeMs = took();
+
     // The page in overlapping slices; a line is kept by the slice that
     // owns its centre.
     final detector = await _session(r.detection);
@@ -310,6 +350,7 @@ class _Engine {
         if (centre >= ownTop && centre <= ownBottom) boxes.add(box);
       }
     }
+    final detected = took();
     final regionModel = r.regions;
     var regions = const <OcrRegionResult>[];
     if (regionModel != null) {
@@ -320,9 +361,11 @@ class _Engine {
         debugPrint('OCR: balloon detector failed: $e');
       }
     }
+    final found = took();
     if (r.readBalloons && regions.isNotEmpty) {
       boxes = await _balloonLines(image, boxes, regions, detector);
     }
+    final reread = took();
     final read = boxes.isEmpty
         ? const <OcrResult>[]
         : await _recognize(
@@ -331,6 +374,12 @@ class _Engine {
             await _session(r.recognition),
             await _dictionary(r.dictionary),
           );
+    debugPrint(
+      'OCR: ${image.width}x${image.height} in ${watch.elapsedMilliseconds} ms: '
+      'decode $decodeMs, lines $detected, balloons $found '
+      '(${regions.length}), $_rereadBalloons read again in $reread, '
+      '${boxes.length} lines read ${took()}',
+    );
     final lines = seam == 0
         ? read
         : [

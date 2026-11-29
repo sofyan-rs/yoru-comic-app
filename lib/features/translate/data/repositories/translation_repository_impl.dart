@@ -323,9 +323,13 @@ class TranslationRepositoryImpl implements TranslationRepository {
       final window = run._next(todo, _windowPages);
       todo.removeAll(window);
       final read = <({_Pending pending, PageTranslation source})>[];
-      // The first pages (the one on screen on) go as soon as they are
-      // read, with the glossary as it is; the rest wait for it to grow.
-      final quick = first ? min(_batchPages, window.length) : 0;
+      // The first pages go as soon as they are read, with the glossary as
+      // it is: the one on screen alone (reading a page takes seconds on a
+      // phone), then the next few together. The rest wait for the
+      // glossary to grow.
+      final quick = first
+          ? {1, min(_batchPages, window.length)}
+          : const <int>{};
       var sent = 0;
       for (final (n, i) in window.indexed) {
         if (run.cancelled) break;
@@ -344,8 +348,8 @@ class TranslationRepositoryImpl implements TranslationRepository {
         source.fold((f) {
           if (!pending.done.isCompleted) pending.done.complete(left(f));
         }, (s) => read.add((pending: pending, source: s)));
-        if (n == quick - 1) {
-          send([...read]);
+        if (quick.contains(n + 1)) {
+          send(read.sublist(sent));
           sent = read.length;
         }
       }
