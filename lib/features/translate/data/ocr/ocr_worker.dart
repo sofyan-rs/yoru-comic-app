@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import 'package:image/image.dart' as img;
+import 'package:yoru/features/translate/data/ocr/column_lanes.dart';
 import 'package:yoru/features/translate/data/ocr/ctc_decode.dart';
 import 'package:yoru/features/translate/data/ocr/db_postprocess.dart';
 import 'package:yoru/features/translate/data/ocr/onnx_patch.dart';
@@ -298,6 +299,12 @@ class _Engine {
     OrtSession session,
     List<String> dictionary,
   ) async {
+    // A column of vertical writing without the ruby beside it, and two
+    // columns the detector joined apart ([columnCuts]), each read once.
+    boxes = distinctColumns([
+      for (final b in boxes)
+        if (isVerticalBox(b)) ...image.columns(b) else b,
+    ]);
     // A little room around each line, more along it than across.
     boxes = [
       for (final b in boxes)
@@ -454,6 +461,37 @@ class _Rgba {
   final Uint8List pixels;
   final int width;
   final int height;
+
+  /// [box], a column of vertical writing the detector found, as the
+  /// columns in it ([columnCuts]): itself when it is one column alone.
+  List<Rect> columns(Rect box) {
+    final left = box.left.floor().clamp(0, width - 1);
+    final right = box.right.ceil().clamp(left + 1, width);
+    final top = box.top.floor().clamp(0, height - 1);
+    final bottom = box.bottom.ceil().clamp(top + 1, height);
+    final w = right - left;
+    final h = bottom - top;
+    final luma = Uint8List(w * h);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final i = ((top + y) * width + left + x) * 4;
+        luma[y * w + x] =
+            (pixels[i] * 299 + pixels[i + 1] * 587 + pixels[i + 2] * 114) ~/
+            1000;
+      }
+    }
+    final cuts = columnCuts(luma, w, h);
+    if (cuts == null) return [box];
+    return [
+      for (final (from, to) in cuts)
+        Rect.fromLTRB(
+          from == 0 ? box.left : (left + from).toDouble(),
+          box.top,
+          to == w ? box.right : (left + to).toDouble(),
+          box.bottom,
+        ),
+    ];
+  }
 
   /// The usual brightness (0-255) behind the letters in [box]: the median
   /// luma over a grid inside it. Letter strokes are thin, so most of a

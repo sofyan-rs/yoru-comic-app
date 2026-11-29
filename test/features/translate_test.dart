@@ -9,6 +9,7 @@ import 'package:yoru/features/settings/domain/entities/app_settings.dart';
 import 'package:google_mlkit_translation/google_mlkit_translation.dart';
 import 'package:yoru/features/translate/data/datasources/llm_translator.dart';
 import 'package:yoru/features/translate/data/device/mlkit_translation.dart';
+import 'package:yoru/features/translate/data/ocr/column_lanes.dart';
 import 'package:yoru/features/translate/data/ocr/ctc_decode.dart';
 import 'package:yoru/features/translate/data/ocr/db_postprocess.dart';
 import 'package:yoru/features/translate/data/ocr/onnx_patch.dart';
@@ -144,6 +145,56 @@ void main() {
         OcrLine(rect: ui.Rect.fromLTWH(0, 24, 100, 20), text: 'DERFUL'),
       ]);
       expect(blocks.single.text, 'WONDERFUL');
+    });
+  });
+
+  group('columnCuts', () {
+    /// A white box [width] wide, 100 high, with black ink at the [lanes]'
+    /// x ranges (every other row, as glyph strokes are).
+    Uint8List box(int width, List<(int, int)> lanes, {bool dark = false}) {
+      final bg = dark ? 0 : 255;
+      final luma = Uint8List(width * 100)..fillRange(0, width * 100, bg);
+      for (var y = 0; y < 100; y += 2) {
+        for (final (from, to) in lanes) {
+          for (var x = from; x < to; x++) {
+            luma[y * width + x] = 255 - bg;
+          }
+        }
+      }
+      return luma;
+    }
+
+    test('one column alone is left as it is', () {
+      expect(columnCuts(box(40, [(5, 35)]), 40, 100), isNull);
+    });
+
+    test('ruby beside a column is cut off in the middle of the gap', () {
+      // A column 30 wide, ruby 8 wide to its right.
+      expect(columnCuts(box(56, [(4, 34), (44, 52)]), 56, 100), [(0, 39)]);
+    });
+
+    test('a column found twice is read once', () {
+      final boxes = distinctColumns(const [
+        // One column, and the same column as half of a two-column box
+        // after the split.
+        ui.Rect.fromLTWH(100, 100, 40, 200),
+        ui.Rect.fromLTWH(98, 95, 44, 210),
+        // Its neighbour, overlapping it a little.
+        ui.Rect.fromLTWH(60, 100, 44, 200),
+        // A line across it is not a column.
+        ui.Rect.fromLTWH(90, 150, 200, 30),
+      ]);
+      expect(boxes, hasLength(3));
+      expect(boxes, isNot(contains(const ui.Rect.fromLTWH(100, 100, 40, 200))));
+    });
+
+    test('two columns joined are read apart, on dark too', () {
+      final cuts = columnCuts(
+        box(70, [(2, 30), (40, 68)], dark: true),
+        70,
+        100,
+      );
+      expect(cuts, [(0, 35), (35, 70)]);
     });
   });
 
