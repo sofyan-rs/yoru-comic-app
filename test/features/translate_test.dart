@@ -140,6 +140,104 @@ void main() {
       expect(blocks.map((b) => b.text), ['お前は素晴らしい', 'この笑顔']);
     });
 
+    test('lines in one balloon are one block, however far apart', () {
+      // Too far apart (and sized too differently) to join by layout alone.
+      const lines = [
+        OcrLine(rect: ui.Rect.fromLTWH(100, 100, 120, 20), text: 'WAIT'),
+        OcrLine(rect: ui.Rect.fromLTWH(100, 160, 120, 44), text: 'FOR ME!'),
+      ];
+      expect(groupLines(lines).length, 2);
+      final blocks = groupLines(
+        lines,
+        regions: const [
+          OcrRegion(
+            rect: ui.Rect.fromLTWH(80, 80, 160, 140),
+            kind: OcrRegionKind.bubble,
+          ),
+        ],
+      );
+      expect(blocks.single.text, 'WAIT FOR ME!');
+    });
+
+    test('lines of two balloons side by side stay apart', () {
+      // Close enough to join by layout alone.
+      const lines = [
+        OcrLine(rect: ui.Rect.fromLTWH(100, 100, 120, 20), text: 'HI'),
+        OcrLine(rect: ui.Rect.fromLTWH(100, 124, 120, 20), text: 'THERE'),
+      ];
+      expect(groupLines(lines).single.text, 'HI THERE');
+      final blocks = groupLines(
+        lines,
+        regions: const [
+          OcrRegion(
+            rect: ui.Rect.fromLTWH(90, 95, 140, 28),
+            kind: OcrRegionKind.bubble,
+          ),
+          OcrRegion(
+            rect: ui.Rect.fromLTWH(90, 122, 140, 28),
+            kind: OcrRegionKind.bubble,
+          ),
+        ],
+      );
+      expect(blocks.map((b) => b.text), ['HI', 'THERE']);
+    });
+
+    test('a line the balloon missed joins the balloon it reads on from', () {
+      final blocks = groupLines(
+        const [
+          OcrLine(rect: ui.Rect.fromLTWH(100, 100, 120, 20), text: 'ONE'),
+          OcrLine(rect: ui.Rect.fromLTWH(100, 124, 120, 20), text: 'TWO'),
+          OcrLine(rect: ui.Rect.fromLTWH(600, 100, 80, 20), text: 'APART'),
+        ],
+        regions: const [
+          // Cut short: holds the first line only.
+          OcrRegion(
+            rect: ui.Rect.fromLTWH(90, 90, 140, 32),
+            kind: OcrRegionKind.bubble,
+          ),
+        ],
+      );
+      expect(blocks.map((b) => b.text), ['ONE TWO', 'APART']);
+    });
+
+    test('pieces of one line in a balloon read left to right', () {
+      final blocks = groupLines(
+        const [
+          OcrLine(rect: ui.Rect.fromLTWH(160, 98, 60, 20), text: 'yeah.'),
+          OcrLine(rect: ui.Rect.fromLTWH(100, 100, 40, 20), text: 'Um'),
+          OcrLine(rect: ui.Rect.fromLTWH(100, 124, 120, 20), text: 'I did,'),
+        ],
+        regions: const [
+          OcrRegion(
+            rect: ui.Rect.fromLTWH(90, 90, 140, 60),
+            kind: OcrRegionKind.bubble,
+          ),
+        ],
+      );
+      expect(blocks.single.text, 'Um yeah. I did,');
+    });
+
+    test('a nested caption goes to the smallest balloon holding it', () {
+      final blocks = groupLines(
+        const [
+          OcrLine(rect: ui.Rect.fromLTWH(100, 100, 100, 20), text: 'OUTER'),
+          OcrLine(rect: ui.Rect.fromLTWH(320, 100, 100, 20), text: 'INNER'),
+        ],
+        regions: const [
+          // A balloon box swallowing its neighbour too.
+          OcrRegion(
+            rect: ui.Rect.fromLTWH(80, 80, 400, 60),
+            kind: OcrRegionKind.bubble,
+          ),
+          OcrRegion(
+            rect: ui.Rect.fromLTWH(300, 85, 140, 50),
+            kind: OcrRegionKind.bubble,
+          ),
+        ],
+      );
+      expect(blocks.map((b) => b.text), ['OUTER', 'INNER']);
+    });
+
     test('a hyphenated word is joined back', () {
       final blocks = groupLines(const [
         OcrLine(rect: ui.Rect.fromLTWH(0, 0, 100, 20), text: 'WON-'),

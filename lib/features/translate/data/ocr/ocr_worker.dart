@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import 'package:image/image.dart' as img;
@@ -27,8 +27,25 @@ typedef OcrResult = ({
   bool dark,
 });
 
-/// A page read: the size it was read at, and its lines.
-typedef OcrPageResult = ({int width, int height, List<OcrResult> lines});
+/// A balloon or block of lettering found: its box in the page's pixels,
+/// [OcrRegionKind] index and confidence.
+typedef OcrRegionResult = ({
+  double left,
+  double top,
+  double right,
+  double bottom,
+  int kind,
+  double score,
+});
+
+/// A page read: the size it was read at, its lines, and the balloons found
+/// (none without the balloon detector).
+typedef OcrPageResult = ({
+  int width,
+  int height,
+  List<OcrResult> lines,
+  List<OcrRegionResult> regions,
+});
 
 /// What the worker reads: a page as its file's bytes ([encoded]), or as
 /// RGBA pixels [width] × [height]; and the model files.
@@ -44,6 +61,9 @@ typedef OcrRequest = ({
   String detection,
   String recognition,
   String dictionary,
+
+  /// The balloon detector; null to group lines without it.
+  String? regions,
 
   /// Long side the detector sees ([OcrScript.detectSide]).
   int detectSide,
@@ -149,6 +169,16 @@ class _Engine {
   /// background.
   static const _darkLuma = 100;
 
+  /// Side of the square the balloon detector sees a slice at.
+  static const _regionSide = 640;
+
+  /// Tallest slice the balloon detector sees, over its width: a webtoon
+  /// strip squeezed into its square whole loses its balloons.
+  static const _regionSliceAspect = 1.5;
+
+  /// A balloon found with less confidence is not one.
+  static const _minRegionScore = 0.5;
+
   Future<OrtSession> _session(String path) =>
       _sessions[path] ??= _runtime.createSession(path);
 
@@ -236,6 +266,16 @@ class _Engine {
             await _session(r.recognition),
             await _dictionary(r.dictionary),
           );
+    final regionModel = r.regions;
+    var regions = const <OcrRegionResult>[];
+    if (regionModel != null && read.isNotEmpty) {
+      try {
+        regions = await _regions(image, await _session(regionModel));
+      } catch (e) {
+        // The lines are grouped without it.
+        debugPrint('OCR: balloon detector failed: $e');
+      }
+    }
     final lines = seam == 0
         ? read
         : [
@@ -250,7 +290,122 @@ class _Engine {
                 dark: l.dark,
               ),
           ];
-    return (width: image.width, height: image.height - seam, lines: lines);
+    return (
+      width: image.width,
+      height: image.height - seam,
+      lines: lines,
+      regions: [
+        for (final g in regions)
+          (
+            left: g.left,
+            top: g.top - seam,
+            right: g.right,
+            bottom: g.bottom - seam,
+            kind: g.kind,
+            score: g.score,
+          ),
+      ],
+    );
+  }
+
+  /// The balloons and blocks of lettering on [image], in page pixels, from
+  /// the balloon detector (RT-DETR: boxes, labels and scores out, in the
+  /// pixels of the size it is given).
+  ///
+  /// A tall page is seen in overlapping slices. A box cut by a slice's
+  /// inner edge is whole in the next one, which it then gives way to; of
+  /// two boxes of a kind over one balloon the better is kept.
+  Future<List<OcrRegionResult>> _regions(
+    _Rgba image,
+    OrtSession session,
+  ) async {
+    const side = _regionSide;
+    final sliceHeight = (image.width * _regionSliceAspect).round();
+    final edge = sliceHeight * 0.01;
+    final found = <(OcrRegionResult, bool)>[];
+    for (final start in sliceStarts(image.height, sliceHeight)) {
+      final end = min(image.height, start + sliceHeight);
+      final slice = Rect.fromLTRB(
+        0,
+        start.toDouble(),
+        image.width.toDouble(),
+        end.toDouble(),
+      );
+      final input = Float32List(3 * side * side);
+      // As it was trained: RGB, scaled to 0-1, not normalized.
+      image.sample(
+        input,
+        offset: 0,
+        width: side,
+        height: side,
+        rowStride: side,
+        transform: _Affine.crop(slice, side, side),
+        mean: const [0, 0, 0],
+        std: const [1, 1, 1],
+        bgr: false,
+      );
+      final images = await OrtValue.fromList(input, [1, 3, side, side]);
+      final sizes = await OrtValue.fromList(
+        Int64List.fromList([image.width, end - start]),
+        [1, 2],
+      );
+      final Map<String, OrtValue> outputs;
+      try {
+        outputs = await session.run({
+          'images': images,
+          'orig_target_sizes': sizes,
+        });
+      } finally {
+        await images.dispose();
+        await sizes.dispose();
+      }
+      final labels = await outputs['labels']!.asFlattenedList();
+      final boxes = _floats(await outputs['boxes']!.asFlattenedList());
+      final scores = _floats(await outputs['scores']!.asFlattenedList());
+      await _dispose(outputs);
+      for (var i = 0; i < scores.length; i++) {
+        final kind = (labels[i] as num).toInt();
+        if (scores[i] < _minRegionScore || kind < 0 || kind > 2) continue;
+        final box = (
+          left: max(0.0, boxes[i * 4]),
+          top: max(0.0, boxes[i * 4 + 1]) + start,
+          right: min(image.width.toDouble(), boxes[i * 4 + 2]),
+          bottom: min((end - start).toDouble(), boxes[i * 4 + 3]) + start,
+          kind: kind,
+          score: scores[i],
+        );
+        if (box.right <= box.left || box.bottom <= box.top) continue;
+        final cut =
+            (start > 0 && box.top - start < edge) ||
+            (end < image.height && end - box.bottom < edge);
+        found.add((box, cut));
+      }
+    }
+    // Whole boxes first, then the surest.
+    found.sort(
+      (a, b) =>
+          a.$2 != b.$2 ? (a.$2 ? 1 : -1) : b.$1.score.compareTo(a.$1.score),
+    );
+    final kept = <OcrRegionResult>[];
+    for (final (box, _) in found) {
+      if (kept.any((k) => k.kind == box.kind && _cover(k, box) > 0.6)) {
+        continue;
+      }
+      kept.add(box);
+    }
+    return kept;
+  }
+
+  /// Share of the smaller of [a] and [b] the two overlap in.
+  static double _cover(OcrRegionResult a, OcrRegionResult b) {
+    final w = min(a.right, b.right) - max(a.left, b.left);
+    final h = min(a.bottom, b.bottom) - max(a.top, b.top);
+    if (w <= 0 || h <= 0) return 0;
+    final area = min(
+      (a.right - a.left) * (a.bottom - a.top),
+      (b.right - b.left) * (b.bottom - b.top),
+    );
+    return w * h / area;
   }
 
   /// Boxes of the text lines in [region] of [image], in page pixels.
@@ -518,8 +673,8 @@ class _Rgba {
   }
 
   /// Writes a [width] × [height] image sampled through [transform] into
-  /// [out] at [offset], as CHW planes in BGR order, normalized; rows
-  /// [rowStride] wide (the rest of a padded row stays 0).
+  /// [out] at [offset], as CHW planes in BGR order (RGB without [bgr]),
+  /// normalized; rows [rowStride] wide (the rest of a padded row stays 0).
   void sample(
     Float32List out, {
     required int offset,
@@ -529,8 +684,11 @@ class _Rgba {
     required _Affine transform,
     required List<double> mean,
     required List<double> std,
+    bool bgr = true,
   }) {
     final plane = rowStride * height;
+    final first = bgr ? 2 : 0;
+    final last = 2 - first;
     final t = transform;
     final maxX = this.width - 1;
     final maxY = this.height - 1;
@@ -557,9 +715,9 @@ class _Rgba {
         }
 
         final o = offset + y * rowStride + x;
-        out[o] = (at(2) / 255 - mean[0]) / std[0];
+        out[o] = (at(first) / 255 - mean[0]) / std[0];
         out[o + plane] = (at(1) / 255 - mean[1]) / std[1];
-        out[o + 2 * plane] = (at(0) / 255 - mean[2]) / std[2];
+        out[o + 2 * plane] = (at(last) / 255 - mean[2]) / std[2];
       }
     }
   }

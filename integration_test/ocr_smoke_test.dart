@@ -42,7 +42,8 @@ void main() {
         // ignore: avoid_print
         print(
           'OCR ${file.path.split(RegExp(r'[\/]')).last} '
-          '${page.width}x${page.height}: ${lines.length} lines in '
+          '${page.width}x${page.height}: ${lines.length} lines, '
+          '${page.regions.length} regions in '
           '${watch.elapsedMilliseconds} ms',
         );
         for (final l in lines) {
@@ -53,7 +54,15 @@ void main() {
             'at ${l.rect.left.round()},${l.rect.top.round()})',
           );
         }
-        for (final b in groupLines(lines)) {
+        for (final g in page.regions) {
+          // ignore: avoid_print
+          print(
+            '  region ${g.kind.name} (score ${g.score.toStringAsFixed(2)}, '
+            '${g.rect.width.round()}x${g.rect.height.round()} '
+            'at ${g.rect.left.round()},${g.rect.top.round()})',
+          );
+        }
+        for (final b in groupLines(lines, regions: page.regions)) {
           // ignore: avoid_print
           print('BLOCK ${b.text}${b.dark ? ' (dark)' : ''}');
         }

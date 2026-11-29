@@ -116,14 +116,47 @@ class OcrBlock {
   String toString() => 'OcrBlock($rect, $text)';
 }
 
+/// What a region the balloon detector found is.
+enum OcrRegionKind {
+  /// A speech balloon or caption box, its outline.
+  bubble,
+
+  /// The lettering inside a balloon.
+  textInBubble,
+
+  /// Lettering outside any balloon (on the art, a sign, a title).
+  freeText,
+}
+
+/// A balloon or a block of lettering the balloon detector found, in page
+/// pixels.
+class OcrRegion {
+  const OcrRegion({required this.rect, required this.kind, this.score = 1});
+
+  final Rect rect;
+  final OcrRegionKind kind;
+  final double score;
+
+  @override
+  String toString() => 'OcrRegion(${kind.name}, $rect)';
+}
+
 /// Lines close together, running the same way, and lined up (the next line
 /// of a balloon below, or the next column to its left) are one block.
 /// Blocks come in reading order: top to bottom, and in a row, right to
 /// left for vertical writing and left to right otherwise.
 ///
+/// With [regions] (the balloons and lettering the balloon detector found),
+/// the lines inside one balloon are one block however they are spaced, and
+/// lines in different balloons never are. A line in none of them is grouped
+/// as without: with its neighbours, or into the balloon of a neighbour.
+///
 /// Lines that are not for translating are left out: a site's watermark
 /// (`VORTEXSCANS.COM`), and blocks without a letter (`2`, `...`).
-List<OcrBlock> groupLines(List<OcrLine> all) {
+List<OcrBlock> groupLines(
+  List<OcrLine> all, {
+  List<OcrRegion> regions = const [],
+}) {
   final lines = withoutRuby(all).where((l) => !isWatermark(l.text)).toList();
   final parent = List<int>.generate(lines.length, (i) => i);
   int find(int i) {
@@ -134,9 +167,25 @@ List<OcrBlock> groupLines(List<OcrLine> all) {
     return i;
   }
 
+  final home = [for (final l in lines) _home(l, regions)];
+  // A line the detector missed joins the balloon of a line it reads on
+  // from (a balloon's box cutting its last line short).
+  for (var j = 0; j < lines.length; j++) {
+    if (home[j] != null) continue;
+    for (var i = 0; i < lines.length; i++) {
+      if (home[i] != null && _together(lines[i], lines[j])) {
+        home[j] = home[i];
+        break;
+      }
+    }
+  }
+
   for (var i = 0; i < lines.length; i++) {
     for (var j = i + 1; j < lines.length; j++) {
-      if (_together(lines[i], lines[j])) parent[find(i)] = find(j);
+      final together = home[i] != null || home[j] != null
+          ? home[i] == home[j]
+          : _together(lines[i], lines[j]);
+      if (together) parent[find(i)] = find(j);
     }
   }
 
@@ -148,12 +197,17 @@ List<OcrBlock> groupLines(List<OcrLine> all) {
   final blocks = <OcrBlock>[];
   for (final group in groups.values) {
     final vertical = group.where((l) => l.vertical).length * 2 > group.length;
-    // Columns right to left; lines top to bottom.
-    group.sort(
-      (a, b) => vertical
-          ? b.rect.right.compareTo(a.rect.right)
-          : a.rect.top.compareTo(b.rect.top),
-    );
+    // Columns right to left; lines top to bottom, and pieces of one line
+    // (a balloon puts side by side) left to right.
+    group.sort((a, b) {
+      if (vertical) return b.rect.right.compareTo(a.rect.right);
+      final overlap =
+          min(a.rect.bottom, b.rect.bottom) - max(a.rect.top, b.rect.top);
+      if (overlap > min(a.rect.height, b.rect.height) / 2) {
+        return a.rect.left.compareTo(b.rect.left);
+      }
+      return a.rect.top.compareTo(b.rect.top);
+    });
     final text = group
         .map((l) => l.text.trim())
         .where((t) => t.isNotEmpty)
@@ -202,6 +256,29 @@ List<OcrLine> withoutRuby(List<OcrLine> lines) {
     for (final l in lines)
       if (l.rect.width >= usual * 0.6) l,
   ];
+}
+
+/// Index in [regions] of the balloon [line] is in: the smallest balloon
+/// holding its centre, else the smallest block of lettering; null for none.
+int? _home(OcrLine line, List<OcrRegion> regions) {
+  final centre = line.rect.center;
+  int? best;
+  var bestRank = (double.infinity, double.infinity);
+  for (final (i, r) in regions.indexed) {
+    // A little slack: a balloon's box can cut the lettering's edge.
+    final slack = min(r.rect.width, r.rect.height) * 0.05;
+    if (!r.rect.inflate(slack).contains(centre)) continue;
+    final rank = (
+      r.kind == OcrRegionKind.bubble ? 0.0 : 1.0,
+      r.rect.width * r.rect.height,
+    );
+    if (rank.$1 < bestRank.$1 ||
+        (rank.$1 == bestRank.$1 && rank.$2 < bestRank.$2)) {
+      best = i;
+      bestRank = rank;
+    }
+  }
+  return best;
 }
 
 double _median(List<double> values) {

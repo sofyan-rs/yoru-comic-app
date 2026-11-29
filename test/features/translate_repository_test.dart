@@ -39,6 +39,7 @@ class _Ocr implements PageOcr {
         const OcrLine(rect: ui.Rect.fromLTRB(450, -80, 560, -56), text: 'UP'),
       ],
     ],
+    regions: const <OcrRegion>[],
   );
 }
 
@@ -94,6 +95,7 @@ class _ChapterOcr implements PageOcr {
         text: 'MINA SAYS ${bytes.first}',
       ),
     ],
+    regions: const <OcrRegion>[],
   );
 }
 
