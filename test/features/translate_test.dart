@@ -357,6 +357,36 @@ void main() {
       expect(b.rect.height, greaterThan(40));
       expect((b.rect.center - area.center).distance, lessThan(1));
     });
+
+    test('vertical writing widens its box before its letters shrink', () {
+      // Columns of a tall balloon; the translation's words are wider than
+      // they are at the size asked for (the test font's letters are 1 em
+      // wide: 10 letters, 140 px at 14).
+      const area = ui.Rect.fromLTWH(400, 300, 100, 300);
+      const text = 'SYUKURLAH POKOKNYA!!';
+      final flat = layoutBubble(
+        area,
+        text,
+        bounds: bounds,
+        maxFontSize: 20,
+        minFontSize: 14,
+      );
+      final tall = layoutBubble(
+        area,
+        text,
+        bounds: bounds,
+        maxFontSize: 20,
+        minFontSize: 14,
+        vertical: true,
+      );
+      expect(flat.fontSize, lessThan(14));
+      expect(flat.rect.width, lessThan(area.width + 5));
+      expect(tall.fontSize, greaterThanOrEqualTo(14));
+      expect(tall.rect.width, greaterThan(area.width + 5));
+      expect(tall.rect.width, lessThanOrEqualTo(area.width * 1.8 + 5));
+      expect(tall.rect.height, closeTo(flat.rect.height, 1));
+      expect((tall.rect.center - area.center).distance, lessThan(1));
+    });
   });
 
   test('bubbleFontSizes follow the original letters', () {

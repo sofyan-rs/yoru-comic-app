@@ -10,6 +10,7 @@ class TextBlock {
     required this.text,
     this.letterSize,
     this.dark = false,
+    this.vertical,
   });
 
   factory TextBlock.fromJson(Map<String, dynamic> json) => TextBlock(
@@ -20,6 +21,7 @@ class TextBlock {
     text: json['text'] as String,
     letterSize: (json['s'] as num?)?.toDouble(),
     dark: json['d'] == true,
+    vertical: json['v'] as bool?,
   );
 
   final double left;
@@ -37,6 +39,11 @@ class TextBlock {
   /// The original is on a dark background: lettered white on black.
   final bool dark;
 
+  /// The original was written in columns (Japanese, Chinese): its box is a
+  /// stack of narrow columns, and the balloon around it wider. Null when
+  /// not known (stored before it was).
+  final bool? vertical;
+
   double get width => right - left;
   double get height => bottom - top;
 
@@ -48,6 +55,7 @@ class TextBlock {
     'text': text,
     's': ?letterSize,
     if (dark) 'd': true,
+    'v': ?vertical,
   };
 
   @override

@@ -96,6 +96,7 @@ class OcrBlock {
     required this.text,
     required this.letterSize,
     this.dark = false,
+    this.vertical = false,
   });
 
   final Rect rect;
@@ -103,6 +104,9 @@ class OcrBlock {
 
   /// Most of its lines are on a dark background.
   final bool dark;
+
+  /// Written in columns (most of its lines are).
+  final bool vertical;
 
   /// How big the original letters are, in page pixels: the usual height
   /// of its lines, or width of its columns.
@@ -163,6 +167,7 @@ List<OcrBlock> groupLines(List<OcrLine> all) {
           for (final l in group) l.vertical ? l.rect.width : l.rect.height,
         ]),
         dark: group.where((l) => l.dark).length * 2 > group.length,
+        vertical: vertical,
       ),
     );
   }

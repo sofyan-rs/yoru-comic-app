@@ -350,6 +350,8 @@ class _TranslatedPageState extends State<TranslatedPage> {
       minFontSize: sizes.min,
       scaler: scaler,
       fontFamily: _family,
+      // Not stored before: a box much taller than wide is columns.
+      vertical: block.vertical ?? area.height >= area.width * 1.5,
     );
     return Positioned.fromRect(
       rect: layout.rect,
@@ -420,13 +422,21 @@ double bubbleMaxFontSize(double pageWidth) =>
 /// Smallest size worth reading; below it the bubble grows instead.
 const _minFontSize = 9.0;
 
+/// How many times its width the box of vertical writing may grow to,
+/// sideways, before its lettering gets smaller than [layoutBubble]'s
+/// `minFontSize`: the balloon around a stack of columns is wider than they
+/// are.
+const _verticalWiden = 1.8;
+
 /// Lays out [text] over [area], the box around the original lettering
 /// the OCR found, kept inside [bounds] (the image): the box a hair larger
 /// (so no letter edge shows) at the largest size from [maxFontSize] down to
-/// [minFontSize] whose wrapped lines fit without splitting a word; then
-/// smaller, down to 9, rather than covering the balloons next to it; and
-/// when even that does not fit, the box grown around its centre just
-/// enough to hold the text.
+/// [minFontSize] whose wrapped lines fit without splitting a word; for
+/// [vertical] writing (a box of narrow columns in a wider balloon), the box
+/// widened just enough, up to [_verticalWiden] times, to letter it at
+/// [minFontSize] or more; then smaller, down to 9, rather than covering the
+/// balloons next to it; and when even that does not fit, the box grown
+/// around its centre just enough to hold the text.
 @visibleForTesting
 BubbleLayout layoutBubble(
   Rect area,
@@ -436,6 +446,7 @@ BubbleLayout layoutBubble(
   String? fontFamily,
   double maxFontSize = 18,
   double minFontSize = _minFontSize,
+  bool vertical = false,
 }) {
   final letters = area.inflate(2).intersect(bounds);
   double padFor(Rect r) => (r.shortestSide * 0.04).clamp(1.5, 3.0);
@@ -501,13 +512,56 @@ BubbleLayout layoutBubble(
     return lo;
   }
 
+  /// [rect] moved inside [bounds] (no bigger than they are).
+  Rect within(Rect rect) {
+    final r = Rect.fromCenter(
+      center: rect.center,
+      width: min(rect.width, bounds.width),
+      height: min(rect.height, bounds.height),
+    );
+    return r.shift(
+      Offset(
+        r.left < bounds.left
+            ? bounds.left - r.left
+            : r.right > bounds.right
+            ? bounds.right - r.right
+            : 0,
+        r.top < bounds.top
+            ? bounds.top - r.top
+            : r.bottom > bounds.bottom
+            ? bounds.bottom - r.bottom
+            : 0,
+      ),
+    );
+  }
+
+  final atSize = bestSize(letters, minFontSize);
+  if (atSize != null) {
+    return (rect: letters, fontSize: atSize, padding: padFor(letters));
+  }
+
+  if (vertical) {
+    const steps = 6;
+    final widest = min(letters.width * _verticalWiden, bounds.width);
+    for (var step = 1; step <= steps; step++) {
+      final rect = within(
+        Rect.fromCenter(
+          center: letters.center,
+          width: letters.width + (widest - letters.width) * step / steps,
+          height: letters.height,
+        ),
+      );
+      if (bestSize(rect, minFontSize) case final size?) {
+        return (rect: rect, fontSize: size, padding: padFor(rect));
+      }
+    }
+  }
+
   // Smaller than the original letters before a box larger than theirs: a
   // grown box covers the balloons next to it.
   final smallest = min(minFontSize, _minFontSize);
-  final inLetters =
-      bestSize(letters, minFontSize) ?? bestSize(letters, smallest);
-  if (inLetters != null) {
-    return (rect: letters, fontSize: inLetters, padding: padFor(letters));
+  if (bestSize(letters, smallest) case final size?) {
+    return (rect: letters, fontSize: size, padding: padFor(letters));
   }
 
   // Too small even at the smallest size: grow the box around its centre.
@@ -521,24 +575,8 @@ BubbleLayout layoutBubble(
   final height = max(letters.height, measured.height + padding * 2);
   painter.dispose();
   measured.dispose();
-  var grown = Rect.fromCenter(
-    center: letters.center,
-    width: min(width, bounds.width),
-    height: min(height, bounds.height),
-  );
-  grown = grown.shift(
-    Offset(
-      grown.left < bounds.left
-          ? bounds.left - grown.left
-          : grown.right > bounds.right
-          ? bounds.right - grown.right
-          : 0,
-      grown.top < bounds.top
-          ? bounds.top - grown.top
-          : grown.bottom > bounds.bottom
-          ? bounds.bottom - grown.bottom
-          : 0,
-    ),
+  final grown = within(
+    Rect.fromCenter(center: letters.center, width: width, height: height),
   );
   return (rect: grown, fontSize: smallest, padding: padding);
 }

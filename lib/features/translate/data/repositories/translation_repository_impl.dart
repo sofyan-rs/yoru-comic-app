@@ -445,6 +445,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
               text: translations[i],
               letterSize: b.letterSize,
               dark: b.dark,
+              vertical: b.vertical,
             ),
       ],
     );
@@ -539,6 +540,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
               text: b.text,
               letterSize: b.letterSize / page.width,
               dark: b.dark,
+              vertical: b.vertical,
             ),
       ],
     );
