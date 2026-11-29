@@ -10,8 +10,14 @@ import 'package:yoru/features/translate/data/ocr/text_grouping.dart';
 import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 
 /// A page read: the size it was read at (its lines' boxes are in these
-/// pixels) and its lines.
-typedef OcrPage = ({int width, int height, List<OcrLine> lines});
+/// pixels), its lines, and the balloons found on it (none without the
+/// balloon detector).
+typedef OcrPage = ({
+  int width,
+  int height,
+  List<OcrLine> lines,
+  List<OcrRegion> regions,
+});
 
 /// Reads the text lines of a page with PaddleOCR v5 on ONNX Runtime, on
 /// every platform: a detection model finds the lines, a recognition model
@@ -55,6 +61,7 @@ class PaddleOcr implements PageOcr {
         detection: files.detection,
         recognition: files.recognition,
         dictionary: files.dictionary,
+        regions: files.regions,
         detectSide: script.detectSide,
       ));
     } on UndecodablePage {
@@ -76,6 +83,7 @@ class PaddleOcr implements PageOcr {
           detection: files.detection,
           recognition: files.recognition,
           dictionary: files.dictionary,
+          regions: files.regions,
           detectSide: script.detectSide,
         ));
       } finally {
@@ -92,6 +100,14 @@ class PaddleOcr implements PageOcr {
             text: l.text,
             score: l.score,
             dark: l.dark,
+          ),
+      ],
+      regions: [
+        for (final g in page.regions)
+          OcrRegion(
+            rect: ui.Rect.fromLTRB(g.left, g.top, g.right, g.bottom),
+            kind: OcrRegionKind.values[g.kind],
+            score: g.score,
           ),
       ],
     );

@@ -18,6 +18,13 @@ const _modelsBase =
 /// Finds the text lines on a page, any script.
 const _detection = 'onnx/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx';
 
+/// Finds the balloons and blocks of lettering on a page: RT-DETR v2 trained
+/// on manga, webtoons, manhua and Western comics, int8 (Apache-2.0).
+/// Optional: without it lines are grouped by how they are laid out alone.
+const _regionsUrl =
+    'https://huggingface.co/ogkalu/comic-text-and-bubble-detector/resolve/'
+    'main/detector-v4-s_int8.onnx';
+
 /// Reads lines: the model and its character list, per [OcrScript].
 const _recognition = <OcrScript, (String, String)>{
   // Chinese, Japanese (also vertical) and English in one model.
@@ -40,11 +47,13 @@ const _recognition = <OcrScript, (String, String)>{
 };
 
 /// Local files of the models for one script: the detector, the recognizer
-/// (patched by [withBestClass]) and its character list, one per line.
+/// (patched by [withBestClass]) and its character list, one per line; and
+/// the balloon detector, null when it could not be downloaded.
 typedef OcrModelFiles = ({
   String detection,
   String recognition,
   String dictionary,
+  String? regions,
 });
 
 /// The OCR models on this device: downloads them when first needed.
@@ -98,7 +107,19 @@ class OcrModels {
       detection: files[0],
       recognition: await _withBestClass(files[1]),
       dictionary: files[2],
+      regions: await _regions(),
     );
+  }
+
+  /// The balloon detector, or null when it cannot be downloaded: pages are
+  /// still read, their lines grouped without it.
+  Future<String?> _regions() async {
+    try {
+      return await _download(_regionsUrl);
+    } catch (e) {
+      debugPrint('OCR: no balloon detector: $e');
+      return null;
+    }
   }
 
   /// [model] patched by [withBestClass], made once beside it.
@@ -118,13 +139,16 @@ class OcrModels {
 
   /// [path] on the server as a local file, downloaded once (to a temporary
   /// name first, so a cut download is never taken for a model).
-  Future<String> _file(String path) async {
-    final local = File('${(await _dir).path}/${path.split('/').last}');
+  Future<String> _file(String path) => _download('$_modelsBase/$path');
+
+  /// [url] as a local file named as its last segment, downloaded once.
+  Future<String> _download(String url) async {
+    final local = File('${(await _dir).path}/${url.split('/').last}');
     if (await local.exists() && await local.length() > 0) return local.path;
     final part = File('${local.path}.part');
-    debugPrint('OCR: downloading $path');
+    debugPrint('OCR: downloading $url');
     await _dio.download(
-      '$_modelsBase/$path',
+      url,
       part.path,
       options: Options(receiveTimeout: const Duration(minutes: 5)),
     );

@@ -45,7 +45,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
   static const _version = 'v12';
 
   /// Bumped when stored OCR text should be read again.
-  static const _ocrVersion = 'ocr6';
+  static const _ocrVersion = 'ocr7';
 
   /// Translated lines of the page before sent as context, and their
   /// length: enough for names and tone, few tokens.
@@ -323,7 +323,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
       aspect: page.height / page.width,
       blocks: [
         for (final b in storyBlocks(
-          groupLines(page.lines),
+          groupLines(page.lines, regions: page.regions),
           pageWidth: page.width.toDouble(),
         ))
           if (b.rect.bottom > 0)
