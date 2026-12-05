@@ -388,6 +388,7 @@ class _ChapterImgState extends State<ChapterImg> {
             cacheHeight: cacheHeight,
             fit: boxFit,
             alignment: widget.alignment,
+            filterQuality: _filterQuality,
             frameBuilder: (_, child, frame, sync) => frame == null && !sync
                 ? placeholder()
                 : _translated(
@@ -420,11 +421,16 @@ class _ChapterImgState extends State<ChapterImg> {
                   height: widget.fitHeight,
                   fit: boxFit,
                   alignment: widget.alignment,
+                  filterQuality: _filterQuality,
                 ),
               ),
               boxFit,
             ),
+            filterQuality: _filterQuality,
             fadeInDuration: DotMotion.press,
+            // The default (1s) keeps the placeholder, its loader and a
+            // page-sized fade layer painting long after the page is in.
+            fadeOutDuration: DotMotion.press,
             progressIndicatorBuilder: (_, _, p) =>
                 placeholder(progress: p.progress ?? -1),
             errorWidget: (_, _, _) {
@@ -440,6 +446,12 @@ class _ChapterImgState extends State<ChapterImg> {
     );
   }
 }
+
+/// Pages are decoded at about the size they are shown (see the cache
+/// sizes in [ChapterImg.build]), so bilinear sampling looks the same as the
+/// default medium quality, which builds mipmaps for every page texture: on
+/// tall webtoon strips that upload stalls the raster thread while scrolling.
+const _filterQuality = FilterQuality.low;
 
 /// Height over width of pages seen this session, by URL or file path, so a
 /// page keeps its height while its image decodes again (see

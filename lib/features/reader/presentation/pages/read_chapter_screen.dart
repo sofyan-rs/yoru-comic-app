@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 
 import 'package:yoru/features/comic_detail/presentation/widgets/chapter_date.dart';
 import 'package:yoru/core/source/local/local_source.dart';
@@ -59,9 +59,15 @@ class _Segment {
   final ChapterContent content;
 
   /// Pages load in batches, in order. Only pages below [loadLimit] may show
-  /// their image.
-  var loadLimit = 0;
+  /// their image. A notifier so a new batch rebuilds only the pages it
+  /// opens ([_LoadGate]), not the whole reader while it scrolls.
+  final loaded = ValueNotifier(0);
+  int get loadLimit => loaded.value;
+  set loadLimit(int value) => loaded.value = value;
   final settled = <int>{};
+
+  /// Index in the reader's items of this chapter's first page.
+  var firstItem = 0;
 
   List<String> get images => content.images;
 }
@@ -583,7 +589,7 @@ class _ReadChapterViewState extends State<_ReadChapterView>
     if (identical(segment, _current)) _translateAhead(segment, _page.value);
     // Downloaded pages are on the device; nothing to fetch.
     if (segment.content.isOffline) {
-      setState(() => segment.loadLimit = images.length);
+      segment.loadLimit = images.length;
       return;
     }
     final from = identical(segment, _current) ? _page.value : 0;
@@ -599,7 +605,7 @@ class _ReadChapterViewState extends State<_ReadChapterView>
     if (segment.loadLimit >= images.length) return;
     final start = segment.loadLimit;
     final end = (start + _batch).clamp(0, images.length);
-    setState(() => segment.loadLimit = end);
+    segment.loadLimit = end;
     for (var i = start; i < end; i++) {
       final page = i;
       // Download into the disk cache only; decoding happens when the page
@@ -877,21 +883,20 @@ class _ReadChapterViewState extends State<_ReadChapterView>
       ],
       _TailItem(segments.last),
     ];
+    var first = _items.isNotEmpty && _items.first is _HeadItem ? 1 : 0;
+    for (final segment in segments) {
+      segment.firstItem = first;
+      // Its pages, then the break (or the tail) after them.
+      first += segment.images.length + 1;
+    }
   }
 
   /// Index in [_items] of [page] of [segment]; its page count is the item
-  /// after its last page.
+  /// after its last page. Called on every scroll frame, so no search.
   int _indexOf(_Segment segment, int page) {
-    final index = _items.indexWhere(
-      (item) => switch (item) {
-        _PageItem(segment: final s, page: final p) =>
-          identical(s, segment) && p == page,
-        _BreakItem(segment: final s) || _TailItem(segment: final s) =>
-          identical(s, segment) && page >= segment.images.length,
-        _HeadItem() => false,
-      },
-    );
-    return index < 0 ? 0 : index;
+    if (!_segments.any((s) => identical(s, segment))) return 0;
+    final index = segment.firstItem + page.clamp(0, segment.images.length);
+    return index < _items.length ? index : 0;
   }
 
   /// A new vertical list, opening at [_anchor] (see [_listGeneration]).
@@ -931,26 +936,23 @@ class _ReadChapterViewState extends State<_ReadChapterView>
   /// With infinite scroll, an end of the list on screen fetches the chapter
   /// beyond it.
   void _onItemPositions() {
-    final positions = _itemPositions.itemPositions.value
-        .where((p) => p.index < _items.length)
-        .toList();
-    if (positions.isEmpty) return;
-    if (_infinite) {
-      for (final p in positions) {
-        switch (_items[p.index]) {
-          case _HeadItem():
-            _fetchPrevious();
-          case _TailItem():
-            _fetchNext();
-          case _:
-        }
+    final positions = _itemPositions.itemPositions.value;
+    final infinite = _infinite;
+    var index = -1;
+    for (final p in positions) {
+      if (p.index >= _items.length) continue;
+      final item = _items[p.index];
+      if (infinite) {
+        if (item is _HeadItem) _fetchPrevious();
+        if (item is _TailItem) _fetchNext();
+      }
+      if (item is! _HeadItem &&
+          p.itemTrailingEdge > 0.33 &&
+          (index < 0 || p.index < index)) {
+        index = p.index;
       }
     }
-    final visible = positions.where(
-      (p) => p.itemTrailingEdge > 0.33 && _items[p.index] is! _HeadItem,
-    );
-    if (visible.isEmpty) return;
-    final index = visible.reduce((a, b) => a.index < b.index ? a : b).index;
+    if (index < 0) return;
     final (segment, page) = switch (_items[index]) {
       _PageItem(:final segment, :final page) => (
         segment,
@@ -977,8 +979,12 @@ class _ReadChapterViewState extends State<_ReadChapterView>
   }
 
   /// Where the item at [index] ends on screen, if it is on screen.
-  static double? _bottomOf(List<ItemPosition> positions, int index) =>
-      positions.where((p) => p.index == index).firstOrNull?.itemTrailingEdge;
+  static double? _bottomOf(Iterable<ItemPosition> positions, int index) {
+    for (final p in positions) {
+      if (p.index == index) return p.itemTrailingEdge;
+    }
+    return null;
+  }
 
   /// Reading went on into another chapter of the list: the one left is
   /// saved where it was left, then this one as opened.
@@ -1544,6 +1550,10 @@ class _ReadChapterViewState extends State<_ReadChapterView>
         ? MediaQuery.sizeOf(context).height
         : null;
     final current = _current!;
+    // Once per build, not per page built while scrolling.
+    final translator = _translator(settings);
+    final maxWidth = _pageWidth(settings);
+    final gap = settings.pageGap ? DotSpace.s2 : 0.0;
     final list = ScrollablePositionedList.builder(
       key: ValueKey(_listGeneration),
       initialScrollIndex:
@@ -1565,24 +1575,27 @@ class _ReadChapterViewState extends State<_ReadChapterView>
         _PageItem(:final segment, :final page) => _limitWidth(
           settings,
           Padding(
-            padding: EdgeInsets.only(
-              bottom: settings.pageGap ? DotSpace.s2 : 0,
-            ),
-            child: ChapterImg(
+            padding: EdgeInsets.only(bottom: gap),
+            child: _LoadGate(
               key: ValueKey(segment.images[page]),
-              chapterImage: segment.images[page],
-              isFile: segment.content.isOffline,
-              page: page + 1,
-              headers: segment.content.imageHeaders,
-              onOpenWeb: _openWebView,
-              load: page < segment.loadLimit,
-              fit: settings.pageFit,
-              fitHeight: height,
-              maxWidth: _pageWidth(settings),
-              translator: _translator(settings),
-              previousPage: page > 0 ? segment.images[page - 1] : null,
-              joinPrevious: true,
-              pageGap: settings.pageGap ? DotSpace.s2 : 0,
+              limit: segment.loaded,
+              page: page,
+              builder: (load) => ChapterImg(
+                key: ValueKey(segment.images[page]),
+                chapterImage: segment.images[page],
+                isFile: segment.content.isOffline,
+                page: page + 1,
+                headers: segment.content.imageHeaders,
+                onOpenWeb: _openWebView,
+                load: load,
+                fit: settings.pageFit,
+                fitHeight: height,
+                maxWidth: maxWidth,
+                translator: translator,
+                previousPage: page > 0 ? segment.images[page - 1] : null,
+                joinPrevious: true,
+                pageGap: gap,
+              ),
             ),
           ),
         ),
@@ -1621,7 +1634,9 @@ class _ReadChapterViewState extends State<_ReadChapterView>
           _listContext = n.context ?? _listContext;
           return false;
         },
-        child: _zoomKeysTurnWheel(list),
+        // Its own layer: scrolling repaints the pages only, not the bars
+        // and pills over them.
+        child: RepaintBoundary(child: _zoomKeysTurnWheel(list)),
       ),
     );
   }
@@ -1661,21 +1676,29 @@ class _ReadChapterViewState extends State<_ReadChapterView>
         ? MediaQuery.sizeOf(context).height
         : null;
 
+    final translator = _translator(settings);
+    final maxWidth = _pageWidth(settings);
+    final loaded = _current!.loaded;
     Widget image(int index, {Alignment alignment = Alignment.center}) =>
-        ChapterImg(
+        _LoadGate(
           key: ValueKey(pages[index]),
-          chapterImage: pages[index],
-          isFile: chapter.isOffline,
-          page: index + 1,
-          headers: chapter.imageHeaders,
-          onOpenWeb: _openWebView,
-          load: index < (_current?.loadLimit ?? 0),
-          fit: fit,
-          fitHeight: fitHeight,
-          maxWidth: _pageWidth(settings),
-          alignment: alignment,
-          translator: _translator(settings),
-          previousPage: index > 0 ? pages[index - 1] : null,
+          limit: loaded,
+          page: index,
+          builder: (load) => ChapterImg(
+            key: ValueKey(pages[index]),
+            chapterImage: pages[index],
+            isFile: chapter.isOffline,
+            page: index + 1,
+            headers: chapter.imageHeaders,
+            onOpenWeb: _openWebView,
+            load: load,
+            fit: fit,
+            fitHeight: fitHeight,
+            maxWidth: maxWidth,
+            alignment: alignment,
+            translator: translator,
+            previousPage: index > 0 ? pages[index - 1] : null,
+          ),
         );
 
     final viewCount = useSpreads ? spreads.count : pages.length;
@@ -2105,6 +2128,58 @@ class _ReadChapterViewState extends State<_ReadChapterView>
       ),
     );
   }
+}
+
+/// Builds a page with whether its batch is open ([_Segment.loadLimit]),
+/// rebuilding only when that changes for this page.
+class _LoadGate extends StatefulWidget {
+  const _LoadGate({
+    super.key,
+    required this.limit,
+    required this.page,
+    required this.builder,
+  });
+
+  final ValueListenable<int> limit;
+  final int page;
+  final Widget Function(bool load) builder;
+
+  @override
+  State<_LoadGate> createState() => _LoadGateState();
+}
+
+class _LoadGateState extends State<_LoadGate> {
+  late bool _load = widget.page < widget.limit.value;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.limit.addListener(_onLimit);
+  }
+
+  @override
+  void didUpdateWidget(_LoadGate old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.limit, widget.limit)) {
+      old.limit.removeListener(_onLimit);
+      widget.limit.addListener(_onLimit);
+    }
+    _load = widget.page < widget.limit.value;
+  }
+
+  @override
+  void dispose() {
+    widget.limit.removeListener(_onLimit);
+    super.dispose();
+  }
+
+  void _onLimit() {
+    final load = widget.page < widget.limit.value;
+    if (load != _load) setState(() => _load = load);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_load);
 }
 
 /// The page counted as read in the vertical reader: [page] (the first one
