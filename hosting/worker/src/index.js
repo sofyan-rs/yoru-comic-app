@@ -596,7 +596,6 @@ function topBar() {
     <div class="wrap">
       <a class="brand" href="/" aria-label="${APP_NAME} home"><span class="status"></span>${APP_NAME}</a>
       <nav class="label" aria-label="Main">
-        <a href="/privacy-policy">Privacy</a>
         <a href="${GITHUB}">GitHub ${icon('arrow-up-right')}</a>
       </nav>
     </div>
@@ -1213,7 +1212,6 @@ export function homePage(origin, latest = null) {
       <nav class="label" aria-label="Main">
         <a class="hide-sm" href="#features">Features</a>
         <a class="hide-sm" href="#desktop">Desktop</a>
-        <a href="/privacy-policy">Privacy</a>
         <a href="${GITHUB}">GitHub ${icon('arrow-up-right')}</a>
       </nav>
     </div>
