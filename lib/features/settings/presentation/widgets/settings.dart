@@ -118,7 +118,7 @@ class Settings extends StatelessWidget {
                 onTap: () => TranslateSettingsScreen.open(context),
               ),
               ListRow(
-                icon: LucideIcons300.database,
+                icon: LucideIcons300.hardDrive,
                 title: AppText.t.backup,
                 subtitle: AppText.t.backupMenuDescription,
                 showChevron: true,

@@ -49,7 +49,7 @@ class ClearCacheSheet extends StatelessWidget {
               trailing: status(AppText.t.kept, c.inkFaint),
             ),
             ListRow(
-              icon: LucideIcons300.bookBookmark,
+              icon: LucideIcons300.bookmark,
               title: AppText.t.bookmark,
               trailing: status(AppText.t.kept, c.inkFaint),
             ),

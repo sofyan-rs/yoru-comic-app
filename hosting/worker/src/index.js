@@ -212,7 +212,7 @@ async function altStoreSource(origin) {
       ];
     });
   const description =
-    'Read manga, manhwa and manhua from extension sources, with bookmarks, ' +
+    'Read manga, manhwa and manhua from extension sources, with a library, ' +
     'history, downloads and Google Drive sync.';
   const body = {
     name: APP_NAME,
@@ -854,10 +854,10 @@ const FEATURES = [
   ['blocks', 'Several sources', 'Sources install as extensions, so new sites need no app update.', 'extensions'],
   ['book-open', 'A reader that remembers', 'Vertical strip or page by page, zoom and auto-scroll. Resumes at the page you stopped at.', 'reader'],
   ['search', 'Browse and search', 'Latest and popular comics, title search, and filters by the source’s own genres, type and status.'],
-  ['bookmark', 'Bookmarks and history', 'Your own categories, new chapter badges, and a reading history that keeps the last page.'],
+  ['bookmark', 'Library and history', 'Your own categories, new chapter badges, and a reading history that keeps the last page.'],
   ['download', 'Offline reading', 'Download chapters and read them without a connection.'],
   ['arrow-left-right', 'Bring your library', 'Back it up to a file, move it to another source, or import a Mihon / Tachiyomi backup or a Comix.to export.'],
-  ['cloud', 'Google Drive sync', 'Optional. Bookmarks and history go to a hidden app folder in your own Drive; the app cannot see your other files.'],
+  ['cloud', 'Google Drive sync', 'Optional. Your library and history go to a hidden app folder in your own Drive; the app cannot see your other files.'],
   ['languages', 'Page translation', 'Optional. Speech balloons translated in place, read on your device and translated by your own AI server or offline with ML Kit.'],
 ];
 
@@ -879,7 +879,7 @@ const GALLERY = [
   ['home-light', 'Light theme'],
   ['explore', 'Explore'],
   ['filter', 'Filters'],
-  ['bookmark', 'Bookmarks'],
+  ['bookmark', 'Library'],
   ['history', 'History'],
   ['downloads', 'Downloads'],
   ['sources', 'Sources'],
@@ -894,7 +894,7 @@ const STATS = [
 ];
 
 const PRIVACY_POINTS = [
-  ['smartphone', 'On your device', 'Bookmarks, history, settings and downloads are kept in the app’s storage.'],
+  ['smartphone', 'On your device', 'Your library, history, settings and downloads are kept in the app’s storage.'],
   ['cloud', 'In your Drive', 'Sync is optional. Data goes straight between your device and a hidden folder in your Google Drive.'],
   ['eye-off', 'Not with us', `No ${APP_NAME} account, no analytics, no trackers. We do not receive your library.`],
 ];

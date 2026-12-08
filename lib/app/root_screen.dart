@@ -42,7 +42,7 @@ class _RootScreenState extends State<RootScreen> {
   static List<FloatingNavItem> get _items => [
     FloatingNavItem(icon: LucideIcons300.house, label: AppText.t.home),
     FloatingNavItem(icon: LucideIcons300.compass, label: AppText.t.explore),
-    FloatingNavItem(icon: LucideIcons300.bookBookmark, label: AppText.t.bookmark),
+    FloatingNavItem(icon: LucideIcons300.bookmark, label: AppText.t.bookmark),
     FloatingNavItem(icon: LucideIcons300.history, label: AppText.t.historyTab),
     FloatingNavItem(icon: LucideIcons300.settings2, label: AppText.t.more),
   ];
