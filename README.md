@@ -32,7 +32,7 @@ Get it from [Releases](https://github.com/sofyan-rs/yoru-comic-app/releases). Th
 
 | Bookmarks | Downloads | Page translation | Desktop |
 | --------- | --------- | ---------------- | ------- |
-| <img src="screenshot/bookmark.webp" width="200" alt="Bookmarks"> | <img src="screenshot/downloads.webp" width="200" alt="Downloads"> | <img src="screenshot/translate.webp" width="200" alt="A page translated in place"> | <img src="screenshot/desktop-reader.webp" width="200" alt="Desktop reader"> |
+| <img src="screenshot/bookmark.webp" width="200" alt="Library"> | <img src="screenshot/downloads.webp" width="200" alt="Downloads"> | <img src="screenshot/translate.webp" width="200" alt="A page translated in place"> | <img src="screenshot/desktop-reader.webp" width="200" alt="Desktop reader"> |
 
 More in [`screenshot/`](screenshot).
 
