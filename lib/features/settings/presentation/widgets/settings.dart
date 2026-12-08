@@ -103,7 +103,7 @@ class Settings extends StatelessWidget {
                 onTap: () => open(AppText.t.sources, const SourcesSettings()),
               ),
               ListRow(
-                icon: LucideIcons300.libraryBig,
+                icon: LucideIcons300.database,
                 title: AppText.t.library,
                 subtitle: AppText.t.libraryMenuDescription,
                 showChevron: true,

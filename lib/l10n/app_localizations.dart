@@ -137,7 +137,7 @@ abstract class AppLocalizations {
   /// No description provided for @bookmark.
   ///
   /// In en, this message translates to:
-  /// **'Bookmarks'**
+  /// **'Library'**
   String get bookmark;
 
   /// No description provided for @more.
@@ -209,13 +209,13 @@ abstract class AppLocalizations {
   /// No description provided for @addedToBookmark.
   ///
   /// In en, this message translates to:
-  /// **'Added to bookmarks'**
+  /// **'Added to library'**
   String get addedToBookmark;
 
   /// No description provided for @removedFromBookmark.
   ///
   /// In en, this message translates to:
-  /// **'Removed from bookmarks'**
+  /// **'Removed from library'**
   String get removedFromBookmark;
 
   /// No description provided for @saveImg.
@@ -281,13 +281,13 @@ abstract class AppLocalizations {
   /// No description provided for @addBookmark.
   ///
   /// In en, this message translates to:
-  /// **'Add to bookmarks'**
+  /// **'Add to library'**
   String get addBookmark;
 
   /// No description provided for @removeBookmark.
   ///
   /// In en, this message translates to:
-  /// **'Remove from bookmarks'**
+  /// **'Remove from library'**
   String get removeBookmark;
 
   /// No description provided for @selectAll.
@@ -377,19 +377,19 @@ abstract class AppLocalizations {
   /// No description provided for @bookmarkEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No bookmarks yet'**
+  /// **'Your library is empty'**
   String get bookmarkEmpty;
 
   /// No description provided for @bookmarkEmptyHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap the bookmark icon on a comic\'s page to save it here.'**
+  /// **'Tap the bookmark icon on a comic\'s page to add it here.'**
   String get bookmarkEmptyHint;
 
   /// No description provided for @searchBookmarkHint.
   ///
   /// In en, this message translates to:
-  /// **'Search bookmarks'**
+  /// **'Search library'**
   String get searchBookmarkHint;
 
   /// No description provided for @filterAll.
@@ -419,13 +419,13 @@ abstract class AppLocalizations {
   /// No description provided for @deleteBookmark.
   ///
   /// In en, this message translates to:
-  /// **'Delete bookmarks'**
+  /// **'Remove from library'**
   String get deleteBookmark;
 
   /// No description provided for @deleteBookmarkDescription.
   ///
   /// In en, this message translates to:
-  /// **'Are you sure you want to remove these comics from your bookmarks?'**
+  /// **'Are you sure you want to remove these comics from your library?'**
   String get deleteBookmarkDescription;
 
   /// No description provided for @selected.
@@ -677,7 +677,7 @@ abstract class AppLocalizations {
   /// No description provided for @clearCacheConfirmation.
   ///
   /// In en, this message translates to:
-  /// **'Saved chapter pages are deleted and downloaded again when you open them. Covers, bookmarks, reading history and downloads are kept.'**
+  /// **'Saved chapter pages are deleted and downloaded again when you open them. Covers, library, reading history and downloads are kept.'**
   String get clearCacheConfirmation;
 
   /// No description provided for @backupData.
@@ -689,7 +689,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupDataDescription.
   ///
   /// In en, this message translates to:
-  /// **'Bookmarks, categories and reading history'**
+  /// **'Library, categories and reading history'**
   String get backupDataDescription;
 
   /// No description provided for @successBackupData.
@@ -737,7 +737,7 @@ abstract class AppLocalizations {
   /// No description provided for @syncDriveDescription.
   ///
   /// In en, this message translates to:
-  /// **'Bookmarks and reading history on all your devices'**
+  /// **'Library and reading history on all your devices'**
   String get syncDriveDescription;
 
   /// No description provided for @syncSigningIn.
@@ -863,7 +863,7 @@ abstract class AppLocalizations {
   /// No description provided for @library.
   ///
   /// In en, this message translates to:
-  /// **'Library'**
+  /// **'Data & storage'**
   String get library;
 
   /// No description provided for @sync.
@@ -1043,7 +1043,7 @@ abstract class AppLocalizations {
   /// No description provided for @clearDownloadsConfirmation.
   ///
   /// In en, this message translates to:
-  /// **'All downloaded chapters are deleted from this device. Bookmarks and reading history are kept.'**
+  /// **'All downloaded chapters are deleted from this device. Library and reading history are kept.'**
   String get clearDownloadsConfirmation;
 
   /// No description provided for @downloadedLabel.
@@ -1391,7 +1391,7 @@ abstract class AppLocalizations {
   /// No description provided for @latestChapterReached.
   ///
   /// In en, this message translates to:
-  /// **'You\'re on the latest chapter. New chapters will show up in Bookmarks.'**
+  /// **'You\'re on the latest chapter. New chapters will show up in Library.'**
   String get latestChapterReached;
 
   /// No description provided for @backToSeries.
@@ -1553,7 +1553,7 @@ abstract class AppLocalizations {
   /// No description provided for @categoriesDescription.
   ///
   /// In en, this message translates to:
-  /// **'Long press bookmarks, then the folder button to put them in one.'**
+  /// **'Long press comics in Library, then the folder button to put them in one.'**
   String get categoriesDescription;
 
   /// No description provided for @uncategorized.
@@ -1601,7 +1601,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteCategoryDescription.
   ///
   /// In en, this message translates to:
-  /// **'Its comics stay bookmarked and keep their other categories.'**
+  /// **'Its comics stay in your library and keep their other categories.'**
   String get deleteCategoryDescription;
 
   /// No description provided for @save.
@@ -1625,13 +1625,13 @@ abstract class AppLocalizations {
   /// No description provided for @updatingBookmarks.
   ///
   /// In en, this message translates to:
-  /// **'Updating bookmarks'**
+  /// **'Updating library'**
   String get updatingBookmarks;
 
   /// No description provided for @bookmarksUpdated.
   ///
   /// In en, this message translates to:
-  /// **'Bookmarks updated'**
+  /// **'Library updated'**
   String get bookmarksUpdated;
 
   /// No description provided for @haveNewChapters.
@@ -1685,7 +1685,7 @@ abstract class AppLocalizations {
   /// No description provided for @languagesHint.
   ///
   /// In en, this message translates to:
-  /// **'Bookmarks and history are kept per language. Turning one off keeps them; its comics still open.'**
+  /// **'Library and history are kept per language. Turning one off keeps them; its comics still open.'**
   String get languagesHint;
 
   /// No description provided for @searchExtensions.
@@ -2063,7 +2063,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteLocalComicMessage.
   ///
   /// In en, this message translates to:
-  /// **'Removes the imported files of this comic from the device. Its bookmark and history stay.'**
+  /// **'Removes the imported files of this comic from the device. It stays in your library and keeps its history.'**
   String get deleteLocalComicMessage;
 
   /// No description provided for @localComicDeleted.
@@ -2147,7 +2147,7 @@ abstract class AppLocalizations {
   /// No description provided for @uninstallDescription.
   ///
   /// In en, this message translates to:
-  /// **'Its bookmarks and reading history stay, but can only be opened again after reinstalling the extension.'**
+  /// **'Its comics stay in your library with their reading history, but can only be opened again after reinstalling the extension.'**
   String get uninstallDescription;
 
   /// No description provided for @extensionInstalled.
@@ -2261,13 +2261,13 @@ abstract class AppLocalizations {
   /// No description provided for @duplicateMessagePrefix.
   ///
   /// In en, this message translates to:
-  /// **'You bookmarked this series from'**
+  /// **'You added this series to your library from'**
   String get duplicateMessagePrefix;
 
   /// No description provided for @duplicateMessage.
   ///
   /// In en, this message translates to:
-  /// **'Migrate moves that bookmark and its reading history here. Merge keeps one entry that reads chapters from both sources. Add anyway keeps both as separate entries.'**
+  /// **'Migrate moves that entry and its reading history here. Merge keeps one entry that reads chapters from both sources. Add anyway keeps both as separate entries.'**
   String get duplicateMessage;
 
   /// No description provided for @mergeSources.
@@ -2351,7 +2351,7 @@ abstract class AppLocalizations {
   /// No description provided for @viewBookmarkedSeries.
   ///
   /// In en, this message translates to:
-  /// **'View bookmarked series'**
+  /// **'View series in library'**
   String get viewBookmarkedSeries;
 
   /// No description provided for @migrated.
@@ -2363,7 +2363,7 @@ abstract class AppLocalizations {
   /// No description provided for @stopRefresh.
   ///
   /// In en, this message translates to:
-  /// **'Stop updating bookmarks'**
+  /// **'Stop updating library'**
   String get stopRefresh;
 
   /// No description provided for @importFromApps.
@@ -2387,7 +2387,7 @@ abstract class AppLocalizations {
   /// No description provided for @migrateSourceDescription.
   ///
   /// In en, this message translates to:
-  /// **'Move bookmarks and reading history to another source'**
+  /// **'Move library comics and reading history to another source'**
   String get migrateSourceDescription;
 
   /// No description provided for @dnsOverHttps.
@@ -2465,7 +2465,7 @@ abstract class AppLocalizations {
   /// No description provided for @importMihonDescription.
   ///
   /// In en, this message translates to:
-  /// **'Bookmarks from a .tachibk backup'**
+  /// **'Library from a .tachibk backup'**
   String get importMihonDescription;
 
   /// No description provided for @importComix.
@@ -2477,7 +2477,7 @@ abstract class AppLocalizations {
   /// No description provided for @importComixDescription.
   ///
   /// In en, this message translates to:
-  /// **'Bookmarks and read chapters from a .csv export'**
+  /// **'Library and read chapters from a .csv export'**
   String get importComixDescription;
 
   /// No description provided for @migrateFrom.
@@ -2519,13 +2519,13 @@ abstract class AppLocalizations {
   /// No description provided for @noBookmarksToMigrate.
   ///
   /// In en, this message translates to:
-  /// **'No bookmarks to migrate'**
+  /// **'No comics to migrate'**
   String get noBookmarksToMigrate;
 
   /// No description provided for @noBookmarksToMigrateHint.
   ///
   /// In en, this message translates to:
-  /// **'Bookmark comics first, then move them here.'**
+  /// **'Add comics to your library first, then move them here.'**
   String get noBookmarksToMigrateHint;
 
   /// No description provided for @noOtherSource.
@@ -2663,7 +2663,7 @@ abstract class AppLocalizations {
   /// No description provided for @sameTitleElsewhere.
   ///
   /// In en, this message translates to:
-  /// **'bookmarked from another source'**
+  /// **'saved from another source'**
   String get sameTitleElsewhere;
 
   /// No description provided for @failed.
@@ -2675,7 +2675,7 @@ abstract class AppLocalizations {
   /// No description provided for @importLoadHint.
   ///
   /// In en, this message translates to:
-  /// **'Covers and chapters load when you open a comic, or pull to refresh in Bookmarks.'**
+  /// **'Covers and chapters load when you open a comic, or pull to refresh in Library.'**
   String get importLoadHint;
 
   /// No description provided for @chaptersMarkedRead.
@@ -2687,7 +2687,7 @@ abstract class AppLocalizations {
   /// No description provided for @mihonLoadHint.
   ///
   /// In en, this message translates to:
-  /// **'Covers load when you open a comic, or pull to refresh in Bookmarks.'**
+  /// **'Covers load when you open a comic, or pull to refresh in Library.'**
   String get mihonLoadHint;
 
   /// No description provided for @readTo.
@@ -2711,7 +2711,7 @@ abstract class AppLocalizations {
   /// No description provided for @mihonHint.
   ///
   /// In en, this message translates to:
-  /// **'In Mihon, open More → Backup and restore → Create backup, then pick the .tachibk file here. Only bookmarked comics from sources Yoru has are imported, with their categories and read chapters. Run it again to bring read chapters to comics imported before.'**
+  /// **'In Mihon, open More → Backup and restore → Create backup, then pick the .tachibk file here. Only library comics from sources Yoru has are imported, with their categories and read chapters. Run it again to bring read chapters to comics imported before.'**
   String get mihonHint;
 
   /// No description provided for @notAvailableHere.

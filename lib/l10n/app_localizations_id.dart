@@ -28,7 +28,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get explore => 'Jelajah';
 
   @override
-  String get bookmark => 'Bookmark';
+  String get bookmark => 'Library';
 
   @override
   String get more => 'Lainnya';
@@ -64,10 +64,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get hide => 'Sembunyikan';
 
   @override
-  String get addedToBookmark => 'Ditambahkan ke bookmark';
+  String get addedToBookmark => 'Ditambahkan ke library';
 
   @override
-  String get removedFromBookmark => 'Dihapus dari bookmark';
+  String get removedFromBookmark => 'Dihapus dari library';
 
   @override
   String get saveImg => 'Simpan gambar';
@@ -100,10 +100,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get startReading => 'Mulai baca';
 
   @override
-  String get addBookmark => 'Tambah ke bookmark';
+  String get addBookmark => 'Tambah ke library';
 
   @override
-  String get removeBookmark => 'Hapus dari bookmark';
+  String get removeBookmark => 'Hapus dari library';
 
   @override
   String get selectAll => 'Pilih semua';
@@ -148,14 +148,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get failedSaveImg => 'Gagal menyimpan gambar.';
 
   @override
-  String get bookmarkEmpty => 'Belum ada bookmark';
+  String get bookmarkEmpty => 'Library masih kosong';
 
   @override
   String get bookmarkEmptyHint =>
-      'Ketuk ikon bookmark di halaman komik untuk menyimpannya di sini.';
+      'Ketuk ikon bookmark di halaman komik untuk menambahkannya di sini.';
 
   @override
-  String get searchBookmarkHint => 'Cari bookmark';
+  String get searchBookmarkHint => 'Cari di library';
 
   @override
   String get filterAll => 'Semua';
@@ -170,11 +170,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get hasUpdate => 'ada update';
 
   @override
-  String get deleteBookmark => 'Hapus bookmark';
+  String get deleteBookmark => 'Hapus dari library';
 
   @override
   String get deleteBookmarkDescription =>
-      'Yakin mau menghapus komik ini dari bookmark?';
+      'Yakin mau menghapus komik ini dari library?';
 
   @override
   String get selected => 'dipilih';
@@ -303,13 +303,13 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get clearCacheConfirmation =>
-      'Halaman chapter yang tersimpan dihapus dan diunduh lagi saat kamu membukanya. Sampul, bookmark, riwayat baca dan unduhan tetap disimpan.';
+      'Halaman chapter yang tersimpan dihapus dan diunduh lagi saat kamu membukanya. Sampul, library, riwayat baca dan unduhan tetap disimpan.';
 
   @override
   String get backupData => 'Cadangkan data';
 
   @override
-  String get backupDataDescription => 'Bookmark, kategori dan riwayat baca';
+  String get backupDataDescription => 'Library, kategori dan riwayat baca';
 
   @override
   String get successBackupData => 'Data dicadangkan';
@@ -334,7 +334,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get syncDriveDescription =>
-      'Bookmark dan riwayat baca di semua perangkatmu';
+      'Library dan riwayat baca di semua perangkatmu';
 
   @override
   String get syncSigningIn => 'Menghubungkan…';
@@ -398,7 +398,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get sources => 'Sumber';
 
   @override
-  String get library => 'Library';
+  String get library => 'Data & penyimpanan';
 
   @override
   String get sync => 'Sinkron';
@@ -493,7 +493,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get clearDownloadsConfirmation =>
-      'Semua chapter yang diunduh dihapus dari perangkat ini. Bookmark dan riwayat baca tetap disimpan.';
+      'Semua chapter yang diunduh dihapus dari perangkat ini. Library dan riwayat baca tetap disimpan.';
 
   @override
   String get downloadedLabel => 'Diunduh';
@@ -671,7 +671,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get latestChapterReached =>
-      'Ini chapter terbaru. Chapter baru akan muncul di Bookmark.';
+      'Ini chapter terbaru. Chapter baru akan muncul di Library.';
 
   @override
   String get backToSeries => 'Kembali ke seri';
@@ -753,7 +753,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get categoriesDescription =>
-      'Tekan lama bookmark, lalu tombol folder untuk memasukkannya ke kategori.';
+      'Tekan lama komik di Library, lalu tombol folder untuk memasukkannya ke kategori.';
 
   @override
   String get uncategorized => 'Tanpa kategori';
@@ -778,7 +778,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get deleteCategoryDescription =>
-      'Komiknya tetap di bookmark dan tetap di kategori lainnya.';
+      'Komiknya tetap di library dan tetap di kategori lainnya.';
 
   @override
   String get save => 'Simpan';
@@ -790,10 +790,10 @@ class AppLocalizationsId extends AppLocalizations {
   String get progressChannel => 'Progres';
 
   @override
-  String get updatingBookmarks => 'Memperbarui bookmark';
+  String get updatingBookmarks => 'Memperbarui library';
 
   @override
-  String get bookmarksUpdated => 'Bookmark diperbarui';
+  String get bookmarksUpdated => 'Library diperbarui';
 
   @override
   String get haveNewChapters => 'punya chapter baru';
@@ -821,7 +821,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get languagesHint =>
-      'Bookmark dan riwayat disimpan per bahasa. Mematikan satu bahasa tetap menyimpannya; komiknya tetap bisa dibuka.';
+      'Library dan riwayat disimpan per bahasa. Mematikan satu bahasa tetap menyimpannya; komiknya tetap bisa dibuka.';
 
   @override
   String get searchExtensions => 'Cari ekstensi';
@@ -1024,7 +1024,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get deleteLocalComicMessage =>
-      'Menghapus file impor komik ini dari perangkat. Bookmark dan riwayatnya tetap ada.';
+      'Menghapus file impor komik ini dari perangkat. Komiknya tetap di library beserta riwayatnya.';
 
   @override
   String get localComicDeleted => 'Dihapus dari perangkat';
@@ -1068,7 +1068,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get uninstallDescription =>
-      'Bookmark dan riwayat bacanya tetap ada, tapi baru bisa dibuka lagi setelah ekstensinya dipasang ulang.';
+      'Komiknya tetap di library beserta riwayat bacanya, tapi baru bisa dibuka lagi setelah ekstensinya dipasang ulang.';
 
   @override
   String get extensionInstalled => 'terpasang';
@@ -1131,11 +1131,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get duplicateTitle => 'Sudah ada di library';
 
   @override
-  String get duplicateMessagePrefix => 'Kamu mem-bookmark seri ini dari';
+  String get duplicateMessagePrefix =>
+      'Kamu sudah menambahkan seri ini ke library dari';
 
   @override
   String get duplicateMessage =>
-      'Migrasi memindahkan bookmark itu beserta riwayat bacanya ke sini. Gabung menyimpan satu entri yang membaca chapter dari kedua sumber. Tetap tambah menyimpan keduanya sebagai entri terpisah.';
+      'Migrasi memindahkan entri itu beserta riwayat bacanya ke sini. Gabung menyimpan satu entri yang membaca chapter dari kedua sumber. Tetap tambah menyimpan keduanya sebagai entri terpisah.';
 
   @override
   String get mergeSources => 'Gabung';
@@ -1180,13 +1181,13 @@ class AppLocalizationsId extends AppLocalizations {
   String get addAnyway => 'Tetap tambah';
 
   @override
-  String get viewBookmarkedSeries => 'Lihat seri yang di-bookmark';
+  String get viewBookmarkedSeries => 'Lihat seri di library';
 
   @override
   String get migrated => 'Dimigrasikan ke sumber ini';
 
   @override
-  String get stopRefresh => 'Hentikan pembaruan bookmark';
+  String get stopRefresh => 'Hentikan pembaruan library';
 
   @override
   String get importFromApps => 'Impor dari aplikasi lain';
@@ -1199,7 +1200,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get migrateSourceDescription =>
-      'Pindahkan bookmark dan riwayat baca ke sumber lain';
+      'Pindahkan komik di library dan riwayat baca ke sumber lain';
 
   @override
   String get dnsOverHttps => 'DNS over HTTPS';
@@ -1243,14 +1244,14 @@ class AppLocalizationsId extends AppLocalizations {
   String get importMihon => 'Impor dari Mihon / Tachiyomi';
 
   @override
-  String get importMihonDescription => 'Bookmark dari cadangan .tachibk';
+  String get importMihonDescription => 'Library dari cadangan .tachibk';
 
   @override
   String get importComix => 'Impor dari Comix';
 
   @override
   String get importComixDescription =>
-      'Bookmark dan chapter yang sudah dibaca dari ekspor .csv';
+      'Library dan chapter yang sudah dibaca dari ekspor .csv';
 
   @override
   String get migrateFrom => 'Dari';
@@ -1272,11 +1273,11 @@ class AppLocalizationsId extends AppLocalizations {
   String get pickSource => 'Pilih sumber';
 
   @override
-  String get noBookmarksToMigrate => 'Tidak ada bookmark untuk dimigrasi';
+  String get noBookmarksToMigrate => 'Tidak ada komik untuk dimigrasi';
 
   @override
   String get noBookmarksToMigrateHint =>
-      'Bookmark komik dulu, lalu pindahkan di sini.';
+      'Tambahkan komik ke library dulu, lalu pindahkan di sini.';
 
   @override
   String get noOtherSource => 'Pasang sumber lain sebagai tujuan migrasi.';
@@ -1346,21 +1347,21 @@ class AppLocalizationsId extends AppLocalizations {
   String get alreadyInLibrary => 'sudah ada di library';
 
   @override
-  String get sameTitleElsewhere => 'di-bookmark dari sumber lain';
+  String get sameTitleElsewhere => 'disimpan dari sumber lain';
 
   @override
   String get failed => 'gagal';
 
   @override
   String get importLoadHint =>
-      'Sampul dan chapter dimuat saat kamu membuka komik, atau tarik untuk refresh di Bookmark.';
+      'Sampul dan chapter dimuat saat kamu membuka komik, atau tarik untuk refresh di Library.';
 
   @override
   String get chaptersMarkedRead => 'chapter ditandai sudah dibaca';
 
   @override
   String get mihonLoadHint =>
-      'Sampul dimuat saat kamu membuka komik, atau tarik untuk refresh di Bookmark.';
+      'Sampul dimuat saat kamu membuka komik, atau tarik untuk refresh di Library.';
 
   @override
   String get readTo => 'Dibaca sampai ch.';
@@ -1373,7 +1374,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get mihonHint =>
-      'Di Mihon, buka More → Backup and restore → Create backup, lalu pilih file .tachibk di sini. Hanya komik yang di-bookmark dari sumber yang ada di Yoru yang diimpor, beserta kategori dan chapter yang sudah dibaca. Jalankan lagi untuk menambahkan chapter yang sudah dibaca ke komik yang diimpor sebelumnya.';
+      'Di Mihon, buka More → Backup and restore → Create backup, lalu pilih file .tachibk di sini. Hanya komik di library dari sumber yang ada di Yoru yang diimpor, beserta kategori dan chapter yang sudah dibaca. Jalankan lagi untuk menambahkan chapter yang sudah dibaca ke komik yang diimpor sebelumnya.';
 
   @override
   String get notAvailableHere => 'Tidak tersedia di sini';

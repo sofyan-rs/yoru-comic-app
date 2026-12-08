@@ -172,7 +172,7 @@ class _SourceMigrationScreenState extends State<SourceMigrationScreen> {
                             children: [
                               if (widget.keys == null)
                                 ListRow(
-                                  icon: LucideIcons300.bookmark,
+                                  icon: LucideIcons300.bookBookmark,
                                   title: AppText.t.migrateFrom,
                                   value: _from == null
                                       ? AppText.t.pickSource
@@ -204,7 +204,7 @@ class _SourceMigrationScreenState extends State<SourceMigrationScreen> {
                       if (bookmarks.isEmpty)
                         SliverToBoxAdapter(
                           child: EmptyState(
-                            icon: LucideIcons300.bookmark,
+                            icon: LucideIcons300.bookBookmark,
                             title: AppText.t.noBookmarksToMigrate,
                             message: AppText.t.noBookmarksToMigrateHint,
                           ),

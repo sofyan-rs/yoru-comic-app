@@ -28,7 +28,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get explore => 'Explore';
 
   @override
-  String get bookmark => 'Bookmarks';
+  String get bookmark => 'Library';
 
   @override
   String get more => 'More';
@@ -64,10 +64,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hide => 'Hide';
 
   @override
-  String get addedToBookmark => 'Added to bookmarks';
+  String get addedToBookmark => 'Added to library';
 
   @override
-  String get removedFromBookmark => 'Removed from bookmarks';
+  String get removedFromBookmark => 'Removed from library';
 
   @override
   String get saveImg => 'Save image';
@@ -100,10 +100,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get startReading => 'Start reading';
 
   @override
-  String get addBookmark => 'Add to bookmarks';
+  String get addBookmark => 'Add to library';
 
   @override
-  String get removeBookmark => 'Remove from bookmarks';
+  String get removeBookmark => 'Remove from library';
 
   @override
   String get selectAll => 'Select all';
@@ -148,14 +148,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get failedSaveImg => 'Couldn\'t save image.';
 
   @override
-  String get bookmarkEmpty => 'No bookmarks yet';
+  String get bookmarkEmpty => 'Your library is empty';
 
   @override
   String get bookmarkEmptyHint =>
-      'Tap the bookmark icon on a comic\'s page to save it here.';
+      'Tap the bookmark icon on a comic\'s page to add it here.';
 
   @override
-  String get searchBookmarkHint => 'Search bookmarks';
+  String get searchBookmarkHint => 'Search library';
 
   @override
   String get filterAll => 'All';
@@ -170,11 +170,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hasUpdate => 'updated';
 
   @override
-  String get deleteBookmark => 'Delete bookmarks';
+  String get deleteBookmark => 'Remove from library';
 
   @override
   String get deleteBookmarkDescription =>
-      'Are you sure you want to remove these comics from your bookmarks?';
+      'Are you sure you want to remove these comics from your library?';
 
   @override
   String get selected => 'selected';
@@ -303,14 +303,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearCacheConfirmation =>
-      'Saved chapter pages are deleted and downloaded again when you open them. Covers, bookmarks, reading history and downloads are kept.';
+      'Saved chapter pages are deleted and downloaded again when you open them. Covers, library, reading history and downloads are kept.';
 
   @override
   String get backupData => 'Back up data';
 
   @override
-  String get backupDataDescription =>
-      'Bookmarks, categories and reading history';
+  String get backupDataDescription => 'Library, categories and reading history';
 
   @override
   String get successBackupData => 'Data backed up';
@@ -335,7 +334,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncDriveDescription =>
-      'Bookmarks and reading history on all your devices';
+      'Library and reading history on all your devices';
 
   @override
   String get syncSigningIn => 'Connecting…';
@@ -399,7 +398,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sources => 'Sources';
 
   @override
-  String get library => 'Library';
+  String get library => 'Data & storage';
 
   @override
   String get sync => 'Sync';
@@ -493,7 +492,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearDownloadsConfirmation =>
-      'All downloaded chapters are deleted from this device. Bookmarks and reading history are kept.';
+      'All downloaded chapters are deleted from this device. Library and reading history are kept.';
 
   @override
   String get downloadedLabel => 'Downloaded';
@@ -670,7 +669,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get latestChapterReached =>
-      'You\'re on the latest chapter. New chapters will show up in Bookmarks.';
+      'You\'re on the latest chapter. New chapters will show up in Library.';
 
   @override
   String get backToSeries => 'Back to series';
@@ -752,7 +751,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoriesDescription =>
-      'Long press bookmarks, then the folder button to put them in one.';
+      'Long press comics in Library, then the folder button to put them in one.';
 
   @override
   String get uncategorized => 'Uncategorized';
@@ -777,7 +776,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteCategoryDescription =>
-      'Its comics stay bookmarked and keep their other categories.';
+      'Its comics stay in your library and keep their other categories.';
 
   @override
   String get save => 'Save';
@@ -789,10 +788,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get progressChannel => 'Progress';
 
   @override
-  String get updatingBookmarks => 'Updating bookmarks';
+  String get updatingBookmarks => 'Updating library';
 
   @override
-  String get bookmarksUpdated => 'Bookmarks updated';
+  String get bookmarksUpdated => 'Library updated';
 
   @override
   String get haveNewChapters => 'with new chapters';
@@ -820,7 +819,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languagesHint =>
-      'Bookmarks and history are kept per language. Turning one off keeps them; its comics still open.';
+      'Library and history are kept per language. Turning one off keeps them; its comics still open.';
 
   @override
   String get searchExtensions => 'Search extensions';
@@ -1024,7 +1023,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteLocalComicMessage =>
-      'Removes the imported files of this comic from the device. Its bookmark and history stay.';
+      'Removes the imported files of this comic from the device. It stays in your library and keeps its history.';
 
   @override
   String get localComicDeleted => 'Deleted from device';
@@ -1068,7 +1067,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uninstallDescription =>
-      'Its bookmarks and reading history stay, but can only be opened again after reinstalling the extension.';
+      'Its comics stay in your library with their reading history, but can only be opened again after reinstalling the extension.';
 
   @override
   String get extensionInstalled => 'installed';
@@ -1131,11 +1130,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get duplicateTitle => 'Already in your library';
 
   @override
-  String get duplicateMessagePrefix => 'You bookmarked this series from';
+  String get duplicateMessagePrefix =>
+      'You added this series to your library from';
 
   @override
   String get duplicateMessage =>
-      'Migrate moves that bookmark and its reading history here. Merge keeps one entry that reads chapters from both sources. Add anyway keeps both as separate entries.';
+      'Migrate moves that entry and its reading history here. Merge keeps one entry that reads chapters from both sources. Add anyway keeps both as separate entries.';
 
   @override
   String get mergeSources => 'Merge';
@@ -1179,13 +1179,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addAnyway => 'Add anyway';
 
   @override
-  String get viewBookmarkedSeries => 'View bookmarked series';
+  String get viewBookmarkedSeries => 'View series in library';
 
   @override
   String get migrated => 'Migrated to this source';
 
   @override
-  String get stopRefresh => 'Stop updating bookmarks';
+  String get stopRefresh => 'Stop updating library';
 
   @override
   String get importFromApps => 'Import from other apps';
@@ -1198,7 +1198,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get migrateSourceDescription =>
-      'Move bookmarks and reading history to another source';
+      'Move library comics and reading history to another source';
 
   @override
   String get dnsOverHttps => 'DNS over HTTPS';
@@ -1241,14 +1241,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get importMihon => 'Import from Mihon / Tachiyomi';
 
   @override
-  String get importMihonDescription => 'Bookmarks from a .tachibk backup';
+  String get importMihonDescription => 'Library from a .tachibk backup';
 
   @override
   String get importComix => 'Import from Comix';
 
   @override
   String get importComixDescription =>
-      'Bookmarks and read chapters from a .csv export';
+      'Library and read chapters from a .csv export';
 
   @override
   String get migrateFrom => 'From';
@@ -1270,11 +1270,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickSource => 'Pick a source';
 
   @override
-  String get noBookmarksToMigrate => 'No bookmarks to migrate';
+  String get noBookmarksToMigrate => 'No comics to migrate';
 
   @override
   String get noBookmarksToMigrateHint =>
-      'Bookmark comics first, then move them here.';
+      'Add comics to your library first, then move them here.';
 
   @override
   String get noOtherSource => 'Install another source to migrate to.';
@@ -1344,21 +1344,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alreadyInLibrary => 'already in your library';
 
   @override
-  String get sameTitleElsewhere => 'bookmarked from another source';
+  String get sameTitleElsewhere => 'saved from another source';
 
   @override
   String get failed => 'failed';
 
   @override
   String get importLoadHint =>
-      'Covers and chapters load when you open a comic, or pull to refresh in Bookmarks.';
+      'Covers and chapters load when you open a comic, or pull to refresh in Library.';
 
   @override
   String get chaptersMarkedRead => 'chapters marked read';
 
   @override
   String get mihonLoadHint =>
-      'Covers load when you open a comic, or pull to refresh in Bookmarks.';
+      'Covers load when you open a comic, or pull to refresh in Library.';
 
   @override
   String get readTo => 'Read to ch.';
@@ -1371,7 +1371,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mihonHint =>
-      'In Mihon, open More → Backup and restore → Create backup, then pick the .tachibk file here. Only bookmarked comics from sources Yoru has are imported, with their categories and read chapters. Run it again to bring read chapters to comics imported before.';
+      'In Mihon, open More → Backup and restore → Create backup, then pick the .tachibk file here. Only library comics from sources Yoru has are imported, with their categories and read chapters. Run it again to bring read chapters to comics imported before.';
 
   @override
   String get notAvailableHere => 'Not available here';
