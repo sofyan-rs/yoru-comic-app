@@ -2,7 +2,7 @@ name: yoru
 description: "Yoru, a manga, manhwa and manhua reader."
 publish_to: "none"
 
-version: 2.27.3+64
+version: 2.27.4+65
 
 environment:
   sdk: ^3.14.0
