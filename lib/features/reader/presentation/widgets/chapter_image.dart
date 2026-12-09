@@ -48,9 +48,8 @@ class ChapterImg extends StatefulWidget {
     @visibleForTesting this.cacheManager,
   });
 
-  /// Loading shows only the page number and progress on the reader's
-  /// background, without the dotted box: in the paged reader the box would
-  /// fill the screen while a page decodes.
+  /// Loading shows only the page number and progress, without the dots: in
+  /// the paged reader they would fill the screen while a page decodes.
   final bool plainPlaceholder;
 
   /// Translates the page once shown and lays the text over it; null for
@@ -239,7 +238,7 @@ class _ChapterImgState extends State<ChapterImg> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (!widget.plainPlaceholder) const DotGridPlaceholder(),
+          if (!widget.plainPlaceholder) const _PageDots(),
           Center(
             child: progress == null
                 ? label
@@ -307,7 +306,7 @@ class _ChapterImgState extends State<ChapterImg> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const DotGridPlaceholder(),
+          const _PageDots(),
           Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: DotSpace.s5),
@@ -350,7 +349,7 @@ class _ChapterImgState extends State<ChapterImg> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const DotGridPlaceholder(),
+            const _PageDots(),
             Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -443,6 +442,16 @@ class _ChapterImgState extends State<ChapterImg> {
       child: sized(image),
     );
   }
+}
+
+/// The dot grid of a page not shown yet, straight on the reader's
+/// background rather than in a raised box.
+class _PageDots extends StatelessWidget {
+  const _PageDots();
+
+  @override
+  Widget build(BuildContext context) =>
+      const DotGridPlaceholder(background: Colors.transparent);
 }
 
 /// The size a page is decoded at (width, height; null leaves that side to

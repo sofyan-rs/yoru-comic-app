@@ -203,7 +203,11 @@ class TypeLabel extends StatelessWidget {
 
 /// `surfaceRaised` fill with r=1 dots every 8px. Image placeholder.
 class DotGridPlaceholder extends StatelessWidget {
-  const DotGridPlaceholder({super.key});
+  const DotGridPlaceholder({super.key, this.background});
+
+  /// Behind the dots; [Dotline.surfaceRaised] by default. Transparent shows
+  /// the dots on whatever is underneath (the reader's background).
+  final Color? background;
 
   @override
   Widget build(BuildContext context) {
@@ -211,7 +215,7 @@ class DotGridPlaceholder extends StatelessWidget {
     // Own layer: the image fading in above does not repaint the grid.
     return RepaintBoundary(
       child: ColoredBox(
-        color: c.surfaceRaised,
+        color: background ?? c.surfaceRaised,
         child: CustomPaint(
           painter: DotGridPainter(color: c.ink.withValues(alpha: 0.16)),
         ),
