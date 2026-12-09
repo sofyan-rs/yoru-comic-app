@@ -321,6 +321,9 @@ jobs:
           every 7 days). Requires iOS 16 or newer; DNS over HTTPS reaches WebViews and
           extensions on iOS 17 or newer. Mihon extensions don't run on iOS.
 
+          For updates, add the source \`https://yoru.kurodev.org/altstore.json\` to AltStore
+          or SideStore.
+
           ## Desktop
 
           | File | For |
