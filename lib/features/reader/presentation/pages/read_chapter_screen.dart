@@ -156,10 +156,15 @@ class _ReadChapterViewState extends State<_ReadChapterView>
     with SingleTickerProviderStateMixin {
   /// Most chapters fit; longer ones scale the meter down.
   static const _maxMeterDots = 24;
+  static const double _meterGap = 2;
 
   /// The page the page meter is being dragged to (0-based), shown in the
   /// bar until the finger lifts and the reader jumps there.
   final _scrub = ValueNotifier<int?>(null);
+
+  /// What drags along the page meter, null when nothing does; only a
+  /// finger gets a haptic click per page.
+  PointerDeviceKind? _scrubKind;
 
   var _controlsVisible = true;
   Timer? _autoHide;
@@ -2052,78 +2057,110 @@ class _ReadChapterViewState extends State<_ReadChapterView>
                 onTap: previous == null ? null : () => _openChapter(previous),
               ),
               Expanded(
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    // Dragging along the meter picks a page by where the
-                    // finger is; tapping still turns one page.
+                child: Builder(
+                  builder: (context) {
+                    final dots = pageCount.clamp(1, _maxMeterDots);
+                    final meterWidth =
+                        dots * DotSize.dot + (dots - 1) * _meterGap;
+                    // Only the dots take the pointer, with a little room
+                    // either side to grab the ends. Pressing or dragging
+                    // picks the page under the pointer; a finger's tap
+                    // turns one page instead.
+                    const grab = DotSpace.s3;
                     int pageAt(double x) => pageCount <= 0
                         ? 0
-                        : (x / box.maxWidth * pageCount).floor().clamp(
+                        : ((x - grab) / meterWidth * pageCount).floor().clamp(
                             0,
                             pageCount - 1,
                           );
-                    void scrubTo(double x) {
+                    void scrubTo(double x, PointerDeviceKind? kind) {
                       final page = pageAt(x);
                       if (page == _scrub.value) return;
                       _scrub.value = page;
-                      HapticFeedback.selectionClick();
+                      if (kind == PointerDeviceKind.touch) {
+                        HapticFeedback.selectionClick();
+                      }
                     }
 
-                    return GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => _goToPage(
-                        _page.value + 1,
-                        pageCount,
-                        settings.readingDirection,
-                      ),
-                      onHorizontalDragStart: (d) {
-                        _autoHide?.cancel();
-                        scrubTo(d.localPosition.dx);
-                      },
-                      onHorizontalDragUpdate: (d) =>
-                          scrubTo(d.localPosition.dx),
-                      onHorizontalDragEnd: (_) {
-                        final page = _scrub.value;
-                        _scrub.value = null;
-                        if (page != null) {
-                          _jumpToPage(
-                            page,
-                            pageCount,
-                            settings.readingDirection,
+                    void jump(int page) =>
+                        _jumpToPage(page, pageCount, settings.readingDirection);
+
+                    final meter = ValueListenableBuilder(
+                      valueListenable: _scrub,
+                      builder: (context, scrub, _) => ValueListenableBuilder(
+                        valueListenable: _page,
+                        builder: (context, page, _) {
+                          final shown = scrub == null
+                              ? shownPageNumber(page, pageCount)
+                              : scrub + 1;
+                          return Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              DotMeter(
+                                value: shown,
+                                total: pageCount,
+                                dots: dots,
+                                gap: _meterGap,
+                              ),
+                              const SizedBox(height: DotSpace.s1),
+                              Text(
+                                '${AppText.t.pageShort} $shown / $pageCount'
+                                    .toUpperCase(),
+                                style: DotlineText.data.copyWith(
+                                  color: scrub == null ? c.inkMuted : c.ink,
+                                ),
+                              ),
+                            ],
                           );
-                        }
-                      },
-                      onHorizontalDragCancel: () => _scrub.value = null,
-                      child: ValueListenableBuilder(
-                        valueListenable: _scrub,
-                        builder: (context, scrub, _) => ValueListenableBuilder(
-                          valueListenable: _page,
-                          builder: (context, page, _) {
-                            final shown = scrub == null
-                                ? shownPageNumber(page, pageCount)
-                                : scrub + 1;
-                            return Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                DotMeter(
-                                  value: shown,
-                                  total: pageCount,
-                                  dots: pageCount.clamp(1, _maxMeterDots),
-                                  gap: 2,
-                                ),
-                                const SizedBox(height: DotSpace.s1),
-                                Text(
-                                  '${AppText.t.pageShort} $shown / $pageCount'
-                                      .toUpperCase(),
-                                  style: DotlineText.data.copyWith(
-                                    color: scrub == null ? c.inkMuted : c.ink,
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
+                        },
                       ),
+                    );
+
+                    return Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        meter,
+                        SizedBox(
+                          width: meterWidth + grab * 2,
+                          height: double.infinity,
+                          child: MouseRegion(
+                            cursor: pageCount > 0
+                                ? SystemMouseCursors.click
+                                : MouseCursor.defer,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTapUp: (d) {
+                                if (d.kind == PointerDeviceKind.touch) {
+                                  _goToPage(
+                                    _page.value + 1,
+                                    pageCount,
+                                    settings.readingDirection,
+                                  );
+                                } else if (pageCount > 0) {
+                                  jump(pageAt(d.localPosition.dx));
+                                }
+                              },
+                              onHorizontalDragStart: (d) {
+                                _autoHide?.cancel();
+                                _scrubKind = d.kind ?? PointerDeviceKind.touch;
+                                scrubTo(d.localPosition.dx, d.kind);
+                              },
+                              onHorizontalDragUpdate: (d) =>
+                                  scrubTo(d.localPosition.dx, _scrubKind),
+                              onHorizontalDragEnd: (_) {
+                                _scrubKind = null;
+                                final page = _scrub.value;
+                                _scrub.value = null;
+                                if (page != null) jump(page);
+                              },
+                              onHorizontalDragCancel: () {
+                                _scrubKind = null;
+                                _scrub.value = null;
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
                     );
                   },
                 ),
