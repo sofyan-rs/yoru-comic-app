@@ -44,8 +44,14 @@ class ChapterImg extends StatefulWidget {
     this.previousPage,
     this.joinPrevious = false,
     this.pageGap = 0,
+    this.plainPlaceholder = false,
     @visibleForTesting this.cacheManager,
   });
+
+  /// Loading shows only the page number and progress on the reader's
+  /// background, without the dotted box: in the paged reader the box would
+  /// fill the screen while a page decodes.
+  final bool plainPlaceholder;
 
   /// Translates the page once shown and lays the text over it; null for
   /// none (translation off in the reader's menu).
@@ -233,7 +239,7 @@ class _ChapterImgState extends State<ChapterImg> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const DotGridPlaceholder(),
+          if (!widget.plainPlaceholder) const DotGridPlaceholder(),
           Center(
             child: progress == null
                 ? label
@@ -277,14 +283,12 @@ class _ChapterImgState extends State<ChapterImg> {
 
     // Decode at screen size instead of the source size; webtoon pages can be
     // thousands of pixels tall and take tens of MB each at full resolution.
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final pageWidth = min(MediaQuery.sizeOf(context).width, widget.maxWidth);
-    final cacheWidth = widget.fit == PageFit.width
-        ? (pageWidth * dpr).round()
-        : null;
-    final cacheHeight = widget.fit == PageFit.height && widget.fitHeight != null
-        ? (widget.fitHeight! * dpr).round()
-        : null;
+    final (cacheWidth, cacheHeight) = _decodeSize(
+      context,
+      fit: widget.fit,
+      fitHeight: widget.fitHeight,
+      maxWidth: widget.maxWidth,
+    );
     final boxFit = widget.fit == PageFit.height
         ? BoxFit.contain
         : BoxFit.fitWidth;
@@ -439,6 +443,59 @@ class _ChapterImgState extends State<ChapterImg> {
       child: sized(image),
     );
   }
+}
+
+/// The size a page is decoded at (width, height; null leaves that side to
+/// the image's shape), as [ChapterImg] does.
+(int?, int?) _decodeSize(
+  BuildContext context, {
+  required PageFit fit,
+  required double? fitHeight,
+  required double maxWidth,
+}) {
+  final dpr = MediaQuery.devicePixelRatioOf(context);
+  final pageWidth = min(MediaQuery.sizeOf(context).width, maxWidth);
+  return (
+    fit == PageFit.width ? (pageWidth * dpr).round() : null,
+    fit == PageFit.height && fitHeight != null
+        ? (fitHeight * dpr).round()
+        : null,
+  );
+}
+
+/// Decodes a page into the memory cache under the same key [ChapterImg]
+/// uses for it, so it shows at once when turned to instead of decoding
+/// (behind its placeholder) as the page slides in. Failures are ignored:
+/// the page shows its own error when reached.
+Future<void> precachePage(
+  BuildContext context, {
+  required String image,
+  required bool isFile,
+  Map<String, String> headers = const {},
+  required PageFit fit,
+  double? fitHeight,
+  required double maxWidth,
+  @visibleForTesting BaseCacheManager? cacheManager,
+}) {
+  final (cacheWidth, cacheHeight) = _decodeSize(
+    context,
+    fit: fit,
+    fitHeight: fitHeight,
+    maxWidth: maxWidth,
+  );
+  final ImageProvider provider = isFile
+      ? FileImage(File(image))
+      : CachedNetworkImageProvider(
+          image,
+          cacheKey: image,
+          headers: headers,
+          cacheManager: cacheManager ?? comicImageCache,
+        );
+  return precacheImage(
+    ResizeImage.resizeIfNeeded(cacheWidth, cacheHeight, provider),
+    context,
+    onError: (_, _) {},
+  );
 }
 
 /// Height over width of pages seen this session, by URL or file path, so a

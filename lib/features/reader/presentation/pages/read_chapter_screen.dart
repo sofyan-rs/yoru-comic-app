@@ -174,6 +174,9 @@ class _ReadChapterViewState extends State<_ReadChapterView>
   final _itemPositions = ItemPositionsListener.create();
   PageController? _pageController;
 
+  /// The page the paged reader last decoded the neighbours of.
+  int? _precachedAround;
+
   /// Whether [_pageController] counts spreads ([PageSpreads]) or pages. A
   /// change of mode (the setting, or the window resized) makes a new one.
   var _controllerSpreads = false;
@@ -1676,13 +1679,44 @@ class _ReadChapterViewState extends State<_ReadChapterView>
           alignment: alignment,
           translator: _translator(settings),
           previousPage: index > 0 ? pages[index - 1] : null,
+          plainPlaceholder: true,
         );
+
+    // Decodes the pages either side of the one shown, so a swipe slides in
+    // a ready page instead of decoding it mid-animation.
+    void precacheAround(int page) {
+      final limit = _current?.loadLimit ?? 0;
+      for (final i in [page + 1, page + 2, page - 1]) {
+        if (i < 0 || i >= pages.length || i >= limit) continue;
+        unawaited(
+          precachePage(
+            context,
+            image: pages[i],
+            isFile: chapter.isOffline,
+            headers: chapter.imageHeaders,
+            fit: fit,
+            fitHeight: fitHeight,
+            maxWidth: _pageWidth(settings),
+          ),
+        );
+      }
+    }
+
+    if (_precachedAround != page) {
+      _precachedAround = page;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) precacheAround(page);
+      });
+    }
 
     final viewCount = useSpreads ? spreads.count : pages.length;
     return PageView.builder(
       key: ValueKey(useSpreads),
       controller: controller,
       reverse: rtl,
+      // Keeps the neighbouring pages built (and their images resolved), so
+      // the next page is already laid out when a swipe begins.
+      allowImplicitScrolling: true,
       itemCount: viewCount + 1,
       physics: _zoomed || _pinching
           ? const NeverScrollableScrollPhysics()
@@ -1697,6 +1731,8 @@ class _ReadChapterViewState extends State<_ReadChapterView>
         _page.value = page;
         _onPageReached(page);
         _scheduleSave();
+        _precachedAround = page;
+        precacheAround(page);
       },
       itemBuilder: (context, index) {
         if (index == viewCount) {
