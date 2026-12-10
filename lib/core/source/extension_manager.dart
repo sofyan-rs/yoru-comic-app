@@ -219,7 +219,11 @@ class ExtensionManager extends ChangeNotifier implements SourceRegistry {
   /// series'); the source's home page when it has none or it fails.
   Future<String> webUrlOf(String key, {String? chapter}) async {
     final sourceId = ComicKey.sourceOf(key);
-    final home = meta(sourceId)?.baseUrl ?? '';
+    final m = meta(sourceId);
+    final home =
+        (m == null ? null : _bridge.customBaseUrl(m.extensionId)) ??
+        m?.baseUrl ??
+        '';
     try {
       final url = await (await backend(sourceId)).call('webUrl', [
         ComicKey.slugOf(key),
@@ -301,6 +305,16 @@ class ExtensionManager extends ChangeNotifier implements SourceRegistry {
   /// A Mihon source loads in Kotlin on its first call; a script here.
   Future<LoadedSource> _loadDefault(ExtensionMeta meta) async =>
       meta.isMihon ? MihonSource(meta, _mihon) : _loadScript(meta);
+
+  /// The base URL the user set for [extension], or null for its own.
+  String? customBaseUrl(ExtensionMeta extension) =>
+      _bridge.customBaseUrl(extension.extensionId);
+
+  /// Saves the user's base URL (empty resets it) and reloads the extension.
+  Future<void> setCustomBaseUrl(ExtensionMeta extension, String? url) async {
+    await _bridge.setCustomBaseUrl(extension.extensionId, url);
+    reload(extension.extensionId);
+  }
 
   /// Drops the loaded sources of [extensionId], e.g. after a Mihon
   /// extension's settings changed (its filters may have too).

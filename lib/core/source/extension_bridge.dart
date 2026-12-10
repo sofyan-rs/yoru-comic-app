@@ -182,6 +182,24 @@ class ExtensionBridge {
   static HttpClientAdapter _nativeAdapter() =>
       NativeAdapter(createFallbackAdapter: (_, _) => IOHttpClientAdapter());
 
+  /// The base URL the user set for [extensionId] (`baseUrl` in its storage,
+  /// which the script reads), or null.
+  String? customBaseUrl(String extensionId) {
+    final v = _storage.get(storageKey(extensionId, 'baseUrl'))?.trim();
+    return v == null || v.isEmpty ? null : v;
+  }
+
+  /// Sets or, when null or empty, clears the user's base URL.
+  Future<void> setCustomBaseUrl(String extensionId, String? url) async {
+    final key = storageKey(extensionId, 'baseUrl');
+    final v = url?.trim().replaceAll(RegExp(r'/+$'), '');
+    if (v == null || v.isEmpty) {
+      await _storage.delete(key);
+    } else {
+      await _storage.put(key, v);
+    }
+  }
+
   /// Clears an extension's cookies and stored values, e.g. on uninstall.
   Future<void> reset(String extensionId) async {
     _clients.remove(extensionId);

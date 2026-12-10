@@ -864,6 +864,17 @@ class AppLocalizationsId extends AppLocalizations {
       'Pengaturan milik ekstensi. Perubahan berlaku di request berikutnya.';
 
   @override
+  String get customBaseUrl => 'Base URL Kustom';
+
+  @override
+  String get customBaseUrlHint =>
+      'Alamat situs. Kosongkan untuk memakai bawaan.';
+
+  @override
+  String get customBaseUrlInvalid =>
+      'Masukkan alamat https, mis. https://example.com';
+
+  @override
   String get noSourceSettings => 'Sumber ini tidak punya pengaturan.';
 
   @override

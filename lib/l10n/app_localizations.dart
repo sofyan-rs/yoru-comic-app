@@ -1760,6 +1760,24 @@ abstract class AppLocalizations {
   /// **'The extension\'s own settings. Changes apply to its next request.'**
   String get sourceSettingsHint;
 
+  /// No description provided for @customBaseUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Base URL'**
+  String get customBaseUrl;
+
+  /// No description provided for @customBaseUrlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The site\'s address. Leave empty to use the default.'**
+  String get customBaseUrlHint;
+
+  /// No description provided for @customBaseUrlInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an https address, e.g. https://example.com'**
+  String get customBaseUrlInvalid;
+
   /// No description provided for @noSourceSettings.
   ///
   /// In en, this message translates to:

@@ -862,6 +862,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'The extension\'s own settings. Changes apply to its next request.';
 
   @override
+  String get customBaseUrl => 'Custom Base URL';
+
+  @override
+  String get customBaseUrlHint =>
+      'The site\'s address. Leave empty to use the default.';
+
+  @override
+  String get customBaseUrlInvalid =>
+      'Enter an https address, e.g. https://example.com';
+
+  @override
   String get noSourceSettings => 'This source has no settings.';
 
   @override

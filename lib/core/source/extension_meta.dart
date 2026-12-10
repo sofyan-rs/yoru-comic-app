@@ -47,6 +47,7 @@ class ExtensionMeta {
     this.urlPatterns = const [],
     this.imageHosts = const [],
     this.imageHeaders = const {},
+    this.customBaseUrl = false,
     this.parentId,
     this.icon,
     this.pkg,
@@ -81,6 +82,7 @@ class ExtensionMeta {
             .toList() ??
         const [],
     imageHeaders: _imageHeaders(json['imageHeaders']),
+    customBaseUrl: json['customBaseUrl'] as bool? ?? false,
     icon: json['icon'] as String?,
     pkg: json['pkg'] as String?,
     signer: json['signer'] as String?,
@@ -159,6 +161,10 @@ class ExtensionMeta {
   /// to a host.
   final Map<String, String> imageHeaders;
 
+  /// The script reads a base URL the user sets (`storage` key `baseUrl`),
+  /// e.g. when the site moves domain; the app offers a setting for it.
+  final bool customBaseUrl;
+
   /// Headers [imageHeaders] may set, lowercase.
   static const imageHeaderNames = {'referer', 'origin'};
 
@@ -197,7 +203,8 @@ class ExtensionMeta {
   bool get isMihon => pkg != null;
 
   /// Whether a source of this Mihon extension has settings.
-  bool get hasSettings => mihonSources.any((s) => s.configurable);
+  bool get hasSettings =>
+      customBaseUrl || mihonSources.any((s) => s.configurable);
 
   /// [icon] as a full URL.
   String? get iconUrl {
@@ -247,6 +254,7 @@ class ExtensionMeta {
     urlPatterns: urlPatterns,
     imageHosts: imageHosts,
     imageHeaders: imageHeaders,
+    customBaseUrl: customBaseUrl,
     parentId: id,
     icon: icon,
   );
@@ -338,6 +346,7 @@ class ExtensionMeta {
     if (urlPatterns.isNotEmpty) 'urlPatterns': urlPatterns,
     if (imageHosts.isNotEmpty) 'imageHosts': imageHosts,
     if (imageHeaders.isNotEmpty) 'imageHeaders': imageHeaders,
+    if (customBaseUrl) 'customBaseUrl': true,
     if (icon != null) 'icon': icon,
     if (pkg != null) 'pkg': pkg,
     if (signer != null) 'signer': signer,

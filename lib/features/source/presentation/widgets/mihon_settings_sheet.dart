@@ -17,6 +17,13 @@ Future<void> showMihonSettings(
   BuildContext context,
   ExtensionMeta extension,
 ) async {
+  if (extension.customBaseUrl && !extension.isMihon) {
+    await showDotSheet<void>(
+      context: context,
+      builder: (_) => _BaseUrlSheet(extension: extension),
+    );
+    return;
+  }
   final configurable = {
     for (final s in extension.mihonSources)
       if (s.configurable) '${ExtensionMeta.mihonPrefix}${s.id}',
@@ -386,6 +393,78 @@ class _TextEditorState extends State<_TextEditor> {
           label: AppText.t.save,
           onTap: () => Navigator.of(context).pop(_text.text),
         ),
+      ],
+    );
+  }
+}
+
+/// A script extension's "Custom Base URL": stored for the script to read.
+class _BaseUrlSheet extends StatefulWidget {
+  const _BaseUrlSheet({required this.extension});
+
+  final ExtensionMeta extension;
+
+  @override
+  State<_BaseUrlSheet> createState() => _BaseUrlSheetState();
+}
+
+class _BaseUrlSheetState extends State<_BaseUrlSheet> {
+  late final _text = TextEditingController(
+    text: getIt<ExtensionManager>().customBaseUrl(widget.extension) ?? '',
+  );
+  bool _invalid = false;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final v = _text.text.trim();
+    final ok = v.isEmpty || RegExp(r'^https://[^/\s]+/*$').hasMatch(v);
+    if (!ok) {
+      setState(() => _invalid = true);
+      return;
+    }
+    await getIt<ExtensionManager>().setCustomBaseUrl(widget.extension, v);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Dotline.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ActionSheetHeader(
+          icon: LucideIcons300.settings2,
+          title: '${widget.extension.name} · ${AppText.t.customBaseUrl}',
+          subtitle: AppText.t.customBaseUrlHint,
+        ),
+        const SizedBox(height: DotSpace.s4),
+        TextField(
+          controller: _text,
+          autocorrect: false,
+          keyboardType: TextInputType.url,
+          style: DotlineText.body.copyWith(color: c.ink),
+          decoration: InputDecoration(hintText: widget.extension.baseUrl),
+          onChanged: (_) {
+            if (_invalid) setState(() => _invalid = false);
+          },
+          onSubmitted: (_) => _save(),
+        ),
+        if (_invalid)
+          Padding(
+            padding: const EdgeInsets.only(top: DotSpace.s3),
+            child: Text(
+              AppText.t.customBaseUrlInvalid,
+              style: DotlineText.bodyS.copyWith(color: c.accentText),
+            ),
+          ),
+        const SizedBox(height: DotSpace.s4),
+        DotButton(label: AppText.t.save, onTap: _save),
       ],
     );
   }
