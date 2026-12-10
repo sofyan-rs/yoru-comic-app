@@ -68,7 +68,11 @@ void main() {
         }
         for (final b in groupLines(lines, regions: page.regions)) {
           // ignore: avoid_print
-          print('BLOCK ${b.text}${b.dark ? ' (dark)' : ''}');
+          print(
+            'BLOCK ${b.text}${b.dark ? ' (dark)' : ''} background '
+            '${b.background?.toARGB32().toRadixString(16)}'
+            '${b.flat ? ' flat' : ''}',
+          );
         }
       }
       expect(lines, isNotEmpty);

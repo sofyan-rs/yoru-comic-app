@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'dart:ui' show Rect;
+import 'dart:ui' show Color, Rect;
 
 /// One line (or, in vertical writing, one column) of text the OCR read,
 /// in page pixels.
@@ -9,6 +9,8 @@ class OcrLine {
     required this.text,
     this.score = 1,
     this.dark = false,
+    this.background,
+    this.flat = false,
   });
 
   final Rect rect;
@@ -17,6 +19,12 @@ class OcrLine {
 
   /// On a dark background: its translation is lettered white on black.
   final bool dark;
+
+  /// The colour behind its letters; null when not known.
+  final Color? background;
+
+  /// [background] is one flat colour (a balloon), not art.
+  final bool flat;
 
   /// A column of vertical writing (Japanese, Chinese): much taller than
   /// wide. The recognizer reads it turned a quarter.
@@ -98,10 +106,18 @@ class OcrBlock {
     this.dark = false,
     this.vertical = false,
     this.balloon,
+    this.background,
+    this.flat = false,
   });
 
   final Rect rect;
   final String text;
+
+  /// The usual colour behind its lines; null when not known.
+  final Color? background;
+
+  /// Most of its lines are on one flat colour, about [background].
+  final bool flat;
 
   /// The balloon the detector found around it, if any: the room its
   /// translation may take.
@@ -233,6 +249,8 @@ List<OcrBlock> groupLines(
         dark: group.where((l) => l.dark).length * 2 > group.length,
         vertical: vertical,
         balloon: balloons[root],
+        background: _medianColor([for (final l in group) ?l.background]),
+        flat: group.where((l) => l.flat).length * 2 > group.length,
       ),
     );
   }
@@ -339,3 +357,19 @@ String _join(String a, String b) {
 
 /// Han, kana and fullwidth forms.
 final _cjk = RegExp(r'[　-ヿ㐀-鿿＀-￯]');
+
+/// The per-channel median of [colors]; null for none.
+Color? _medianColor(List<Color> colors) {
+  if (colors.isEmpty) return null;
+  int channel(int Function(int argb) of) {
+    final values = [for (final c in colors) of(c.toARGB32())]..sort();
+    return values[values.length ~/ 2];
+  }
+
+  return Color.fromARGB(
+    255,
+    channel((c) => c >> 16 & 0xFF),
+    channel((c) => c >> 8 & 0xFF),
+    channel((c) => c & 0xFF),
+  );
+}

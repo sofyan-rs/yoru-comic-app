@@ -210,9 +210,12 @@ class _TranslatedPageState extends State<TranslatedPage> {
   @override
   Widget build(BuildContext context) {
     if (widget.config == null) return widget.child;
-    final (uppercase, fontPath) = context.select(
-      (SettingsCubit s) =>
-          (s.state.translateUppercase, s.state.translateFontPath),
+    final (uppercase, fontPath, fill) = context.select(
+      (SettingsCubit s) => (
+        s.state.translateUppercase,
+        s.state.translateFontPath,
+        s.state.translateErase == 'fill',
+      ),
     );
     if (fontPath != _fontPath) _useFont(fontPath);
     final translation = _translation;
@@ -241,6 +244,7 @@ class _TranslatedPageState extends State<TranslatedPage> {
                             translation,
                             image,
                             uppercase: uppercase,
+                            fill: fill,
                           ),
                         ),
                       ),
@@ -290,11 +294,12 @@ class _TranslatedPageState extends State<TranslatedPage> {
     PageTranslation translation,
     Rect image, {
     required bool uppercase,
+    required bool fill,
   }) {
     final scaler = MediaQuery.textScalerOf(context);
     // Fitting the text measures it many times: done once for a page at a
     // size, not on every rebuild.
-    final key = (translation, image, uppercase, _family, scaler);
+    final key = (translation, image, uppercase, fill, _family, scaler);
     if (key == _laidOutFor && _laidOut != null) return _laidOut!;
     _laidOutFor = key;
     return _laidOut = Stack(
@@ -306,6 +311,7 @@ class _TranslatedPageState extends State<TranslatedPage> {
             uppercase ? b.text.toUpperCase() : b.text,
             image: image,
             scaler: scaler,
+            fill: fill,
             // The other blocks' lettering, which this one must not cover
             // when it grows (two balloons side by side).
             avoid: [
@@ -358,6 +364,7 @@ class _TranslatedPageState extends State<TranslatedPage> {
     String text, {
     required Rect image,
     required TextScaler scaler,
+    required bool fill,
     List<Rect> avoid = const [],
   }) {
     Rect onImage(double l, double t, double r, double b) =>
@@ -386,6 +393,14 @@ class _TranslatedPageState extends State<TranslatedPage> {
       child: _Bubble(
         text: text,
         dark: block.dark,
+        // The colour behind the letters where it is one flat colour: the
+        // box blends into the balloon.
+        background: fill && block.flat
+            ? switch (block.background) {
+                final c? => Color(c),
+                null => null,
+              }
+            : null,
         layout: layout,
         scaler: scaler,
         fontFamily: _family,
@@ -719,7 +734,8 @@ BubbleLayout layoutBubble(
 
 /// A rounded bubble over the original lettering with the translation in
 /// it, laid out by [layoutBubble]: black on white, or white on black over
-/// a dark background ([dark]).
+/// a dark background ([dark]); with [background], in that colour, lettered
+/// in black or white, whichever reads on it.
 class _Bubble extends StatelessWidget {
   const _Bubble({
     required this.text,
@@ -727,39 +743,52 @@ class _Bubble extends StatelessWidget {
     required this.layout,
     required this.scaler,
     required this.fontFamily,
+    this.background,
   });
 
   final String text;
   final bool dark;
+  final Color? background;
   final BubbleLayout layout;
   final TextScaler scaler;
   final String fontFamily;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
-      // Rounded, hugging the lettering it covers.
-      borderRadius: BorderRadius.circular(layout.rect.shortestSide * 0.3),
-    ),
-    child: Padding(
-      padding: EdgeInsets.all(layout.padding),
-      child: Center(
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          textScaler: scaler,
-          overflow: TextOverflow.clip,
-          style: bubbleTextStyle(
-            layout.fontSize,
-            fontFamily: fontFamily,
-            color: dark ? const Color(0xFFFFFFFF) : const Color(0xFF000000),
+  Widget build(BuildContext context) {
+    final fill =
+        background ??
+        (dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF));
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: fill,
+        // Rounded, hugging the lettering it covers.
+        borderRadius: BorderRadius.circular(layout.rect.shortestSide * 0.3),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(layout.padding),
+        child: Center(
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            textScaler: scaler,
+            overflow: TextOverflow.clip,
+            style: bubbleTextStyle(
+              layout.fontSize,
+              fontFamily: fontFamily,
+              color: bubbleInk(fill),
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
+
+/// Lettering that reads on [background]: black, or white on a dark one.
+@visibleForTesting
+Color bubbleInk(Color background) => background.computeLuminance() > 0.18
+    ? const Color(0xFF000000)
+    : const Color(0xFFFFFFFF);
 
 /// Small round button on a translated page: shows the page as it is, or
 /// its translation again. Half see-through, so it hides little of the art.

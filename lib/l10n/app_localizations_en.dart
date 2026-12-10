@@ -1643,6 +1643,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get translateFontBundled => 'Bundled';
 
   @override
+  String get translateErase => 'Original lettering';
+
+  @override
+  String get translateEraseBox => 'Box';
+
+  @override
+  String get translateEraseFill => 'Fill colour';
+
+  @override
+  String get translateEraseHint =>
+      'Fill colour paints the box in the balloon\'s own colour, so it blends in. On art or screentone it stays a white or black box. Pages translated before keep the box until translated again.';
+
+  @override
   String get translateFontImported => 'Imported';
 
   @override

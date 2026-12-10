@@ -34,6 +34,7 @@ class SettingsModel {
     this.translateNotes = '',
     this.translateScript = 'auto',
     this.translateOcrModel = 'standard',
+    this.translateErase = 'box',
     this.translateUppercase = true,
     this.translateFontPath = '',
     this.translateMode = 'chapter',
@@ -68,6 +69,7 @@ class SettingsModel {
     translateNotes: e.translateNotes,
     translateScript: e.translateScript,
     translateOcrModel: e.translateOcrModel,
+    translateErase: e.translateErase,
     translateUppercase: e.translateUppercase,
     translateFontPath: e.translateFontPath,
     translateMode: e.translateMode,
@@ -122,6 +124,7 @@ class SettingsModel {
   final String translateNotes;
   final String translateScript;
   final String translateOcrModel;
+  final String translateErase;
   final bool translateUppercase;
   final String translateFontPath;
   final String translateMode;
@@ -157,6 +160,7 @@ class SettingsModel {
     translateNotes: translateNotes,
     translateScript: translateScript,
     translateOcrModel: translateOcrModel,
+    translateErase: translateErase,
     translateUppercase: translateUppercase,
     translateFontPath: translateFontPath,
     translateMode: translateMode,

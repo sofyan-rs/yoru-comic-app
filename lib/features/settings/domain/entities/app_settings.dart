@@ -155,6 +155,11 @@ abstract class AppSettings with _$AppSettings {
     /// or `manga` (PP-OCRv6 fine-tuned on manga, downloaded when chosen).
     @Default('standard') String translateOcrModel,
 
+    /// How the original lettering is hidden: `box` (a white or black box)
+    /// or `fill` (a box in the colour behind the letters, when that is one
+    /// flat colour, so it blends into the balloon).
+    @Default('box') String translateErase,
+
     /// Translations lettered in capitals, as comics usually are.
     @Default(true) bool translateUppercase,
 

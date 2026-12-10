@@ -453,6 +453,8 @@ class TranslationRepositoryImpl implements TranslationRepository {
               dark: b.dark,
               vertical: b.vertical,
               balloon: b.balloon,
+              background: b.background,
+              flat: b.flat,
             ),
       ],
     );
@@ -566,6 +568,8 @@ class TranslationRepositoryImpl implements TranslationRepository {
                 ),
                 null => null,
               },
+              background: b.background?.toARGB32(),
+              flat: b.flat,
             ),
       ],
     );

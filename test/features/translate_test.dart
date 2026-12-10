@@ -12,6 +12,7 @@ import 'package:yoru/features/settings/domain/entities/app_settings.dart';
 import 'package:google_mlkit_translation/google_mlkit_translation.dart';
 import 'package:yoru/features/translate/data/datasources/llm_translator.dart';
 import 'package:yoru/features/translate/data/device/mlkit_translation.dart';
+import 'package:yoru/features/translate/data/ocr/background.dart';
 import 'package:yoru/features/translate/data/ocr/column_lanes.dart';
 import 'package:yoru/features/translate/data/ocr/ctc_decode.dart';
 import 'package:yoru/features/translate/data/ocr/db_postprocess.dart';
@@ -973,6 +974,91 @@ void main() {
         isNull,
       );
       expect(TranslatorConfig.configured(const AppSettings()), isNull);
+    });
+  });
+
+  group('fill colour', () {
+    /// A [w] × [h] RGBA image whose pixel at (x, y) is [at]'s.
+    Uint8List image(int w, int h, List<int> Function(int x, int y) at) {
+      final rgba = Uint8List(w * h * 4);
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          final p = at(x, y);
+          rgba.setAll((y * w + x) * 4, [...p, 255]);
+        }
+      }
+      return rgba;
+    }
+
+    const box = ui.Rect.fromLTWH(0, 0, 96, 24);
+
+    test('a tinted balloon with letters is flat, in its colour', () {
+      // Cream, with a stroke every 5 px down the line.
+      final rgba = image(
+        96,
+        24,
+        (x, y) => x % 5 == 0 ? [10, 10, 10] : [250, 240, 200],
+      );
+      final b = sampleBackground(rgba, 96, 24, box);
+      expect(b.flat, isTrue);
+      expect(b.color, const ui.Color(0xFFFAF0C8));
+    });
+
+    test('screentone is not flat', () {
+      final rgba = image(
+        96,
+        24,
+        (x, y) => (x ~/ 2 + y ~/ 2).isEven ? [30, 30, 30] : [230, 230, 230],
+      );
+      expect(sampleBackground(rgba, 96, 24, box).flat, isFalse);
+    });
+
+    test('lettering reads on its fill', () {
+      expect(bubbleInk(const ui.Color(0xFFFAF0C8)), const ui.Color(0xFF000000));
+      expect(bubbleInk(const ui.Color(0xFF202040)), const ui.Color(0xFFFFFFFF));
+    });
+
+    test('a block takes its lines\' usual colour, and keeps it stored', () {
+      const cream = ui.Color(0xFFFAF0C8);
+      final blocks = groupLines([
+        const OcrLine(
+          rect: ui.Rect.fromLTWH(10, 10, 80, 20),
+          text: 'HELLO',
+          background: cream,
+          flat: true,
+        ),
+        const OcrLine(
+          rect: ui.Rect.fromLTWH(10, 32, 80, 20),
+          text: 'THERE',
+          background: ui.Color(0xFFF8EEC6),
+          flat: true,
+        ),
+        const OcrLine(
+          rect: ui.Rect.fromLTWH(10, 54, 80, 20),
+          text: 'FRIEND',
+          background: cream,
+          flat: false,
+        ),
+      ]);
+      expect(blocks, hasLength(1));
+      expect(blocks.single.background, cream);
+      expect(blocks.single.flat, isTrue);
+
+      final stored = TextBlock.fromJson(
+        TextBlock(
+          left: 0,
+          top: 0,
+          right: 1,
+          bottom: 1,
+          text: 'Halo',
+          background: cream.toARGB32(),
+          flat: true,
+        ).toJson(),
+      );
+      expect(stored.background, cream.toARGB32());
+      expect(stored.flat, isTrue);
+      const old = TextBlock(left: 0, top: 0, right: 1, bottom: 1, text: 'x');
+      expect(TextBlock.fromJson(old.toJson()).background, isNull);
     });
   });
 }

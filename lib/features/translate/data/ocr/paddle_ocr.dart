@@ -108,6 +108,8 @@ class PaddleOcr implements PageOcr {
             text: l.text,
             score: l.score,
             dark: l.dark,
+            background: ui.Color(l.background),
+            flat: l.flat,
           ),
       ],
       regions: [

@@ -1624,6 +1624,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get translateFontBundled => 'Bawaan';
 
   @override
+  String get translateErase => 'Teks asli';
+
+  @override
+  String get translateEraseBox => 'Kotak';
+
+  @override
+  String get translateEraseFill => 'Isi warna';
+
+  @override
+  String get translateEraseHint =>
+      'Isi warna mewarnai kotak dengan warna balonnya sendiri, jadi menyatu. Di atas art atau screentone tetap kotak putih atau hitam. Halaman yang sudah diterjemahkan tetap kotak sampai diterjemahkan ulang.';
+
+  @override
   String get translateFontImported => 'Diimpor';
 
   @override
