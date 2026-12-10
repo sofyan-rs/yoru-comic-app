@@ -194,7 +194,7 @@ class _TranslatedPageState extends State<TranslatedPage> {
   }
 
   /// Lettering family in use, and the font setting it came from.
-  String _family = FontFamily.patrickHand;
+  String _family = defaultTranslateFamily;
   String? _fontPath;
 
   /// Switches to the font at [path] once it is registered.
@@ -202,7 +202,7 @@ class _TranslatedPageState extends State<TranslatedPage> {
     _fontPath = path;
     translateFontFamily(path).then((family) {
       if (!mounted || _fontPath != path) return;
-      final next = family ?? FontFamily.patrickHand;
+      final next = family ?? defaultTranslateFamily;
       if (next != _family) setState(() => _family = next);
     });
   }
@@ -413,7 +413,7 @@ class _TranslatedPageState extends State<TranslatedPage> {
 @visibleForTesting
 typedef BubbleLayout = ({Rect rect, double fontSize, double padding});
 
-/// Lettering of the translations: [fontFamily] (Patrick Hand by default),
+/// Lettering of the translations: [fontFamily] (Patrick Hand SC by default),
 /// bold, black. It inherits nothing, so it is drawn exactly as measured
 /// (the app theme's letter spacing would widen it and split words).
 TextStyle bubbleTextStyle(
@@ -422,12 +422,12 @@ TextStyle bubbleTextStyle(
   Color color = const Color(0xFF000000),
 }) => TextStyle(
   inherit: false,
-  fontFamily: fontFamily ?? FontFamily.patrickHand,
+  fontFamily: fontFamily ?? defaultTranslateFamily,
   // Letters a font lacks (accents, other scripts) come from these.
   fontFamilyFallback: const [FontFamily.comicNeue, FontFamily.geist],
-  // The bundled lettering fonts come in bold; others (Patrick Hand, an
+  // Some bundled lettering fonts come in bold; others (Patrick Hand SC, an
   // imported one) are drawn as they are rather than made bold.
-  fontWeight: _boldFonts.contains(fontFamily ?? FontFamily.patrickHand)
+  fontWeight: _boldFonts.contains(fontFamily ?? defaultTranslateFamily)
       ? FontWeight.w700
       : FontWeight.w400,
   fontSize: size,

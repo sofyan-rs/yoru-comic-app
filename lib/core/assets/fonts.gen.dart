@@ -15,9 +15,6 @@ abstract final class FontFamily {
   /// Font family: ComicNeue
   static const String comicNeue = 'ComicNeue';
 
-  /// Font family: Dekko
-  static const String dekko = 'Dekko';
-
   /// Font family: Doto
   static const String doto = 'Doto';
 
@@ -29,15 +26,6 @@ abstract final class FontFamily {
 
   /// Font family: KomikaHand
   static const String komikaHand = 'KomikaHand';
-
-  /// Font family: Mali
-  static const String mali = 'Mali';
-
-  /// Font family: Pangolin
-  static const String pangolin = 'Pangolin';
-
-  /// Font family: PatrickHand
-  static const String patrickHand = 'PatrickHand';
 
   /// Font family: PatrickHandSC
   static const String patrickHandSC = 'PatrickHandSC';

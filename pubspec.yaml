@@ -129,11 +129,6 @@ flutter:
       fonts:
         - asset: assets/fonts/KomikaHand-Bold.ttf
           weight: 700
-    # SIL OFL 1.1, assets/fonts/PatrickHand-OFL.txt.
-    - family: PatrickHand
-      fonts:
-        - asset: assets/fonts/PatrickHand-Regular.ttf
-          weight: 400
     # SIL OFL 1.1, assets/fonts/ComicNeue-OFL.txt.
     - family: ComicNeue
       fonts:
@@ -141,11 +136,6 @@ flutter:
           weight: 700
     # From Google Fonts, subset to Latin, Greek and Cyrillic without hinting
     # (letters a font lacks fall back to Comic Neue, then Geist).
-    # SIL OFL 1.1, assets/fonts/Dekko-OFL.txt.
-    - family: Dekko
-      fonts:
-        - asset: assets/fonts/Dekko-Regular.ttf
-          weight: 400
     # SIL OFL 1.1, assets/fonts/BalsamiqSans-OFL.txt.
     - family: BalsamiqSans
       fonts:
@@ -162,16 +152,6 @@ flutter:
       fonts:
         - asset: assets/fonts/ShantellSans-BoldItalic.ttf
           weight: 700
-    # SIL OFL 1.1, assets/fonts/Mali-OFL.txt.
-    - family: Mali
-      fonts:
-        - asset: assets/fonts/Mali-Regular.ttf
-          weight: 400
-    # SIL OFL 1.1, assets/fonts/Pangolin-OFL.txt.
-    - family: Pangolin
-      fonts:
-        - asset: assets/fonts/Pangolin-Regular.ttf
-          weight: 400
     # SIL OFL 1.1, assets/fonts/PatrickHandSC-OFL.txt.
     - family: PatrickHandSC
       fonts:

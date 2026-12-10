@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:yoru/core/constants/texts.dart';
 import 'package:yoru/core/presentation/widgets/dotline/dotline.dart';
 import 'package:yoru/core/theme/dotline_colors.dart';
-import 'package:yoru/core/theme/dotline_text.dart';
 import 'package:yoru/core/theme/dotline_tokens.dart';
 import 'package:yoru/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:yoru/features/translate/presentation/translate_font.dart';
@@ -83,34 +82,20 @@ class _FontSheet extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                AppText.t.translateFont,
-                style: DotlineText.title.copyWith(color: c.ink),
-              ),
-            ),
-            Pressable(
-              semanticLabel: MaterialLocalizations.of(context).closeButtonLabel,
-              onTap: () => Navigator.of(context).pop(),
-              child: Padding(
-                padding: const EdgeInsets.all(DotSpace.s2),
-                child: Icon(LucideIcons300.x, color: c.ink),
-              ),
-            ),
-          ],
+        ActionSheetHeader(
+          icon: LucideIcons300.type,
+          title: AppText.t.translateFont,
         ),
         const SizedBox(height: DotSpace.s4),
         // As a translation shows: black on a white balloon.
         Container(
           padding: const EdgeInsets.symmetric(
             horizontal: DotSpace.s4,
-            vertical: DotSpace.s6,
+            vertical: DotSpace.s5,
           ),
           decoration: BoxDecoration(
             color: const Color(0xFFFFFFFF),
-            borderRadius: BorderRadius.circular(DotRadius.l),
+            borderRadius: BorderRadius.circular(DotRadius.m),
             border: Border.all(color: c.line),
           ),
           alignment: Alignment.center,
@@ -122,36 +107,50 @@ class _FontSheet extends StatelessWidget {
             lettering: true,
           ),
         ),
-        const SizedBox(height: DotSpace.s2),
         Flexible(
           child: ListView(
             shrinkWrap: true,
             children: [
-              _Label(AppText.t.translateFontBundled),
-              for (final (setting, _, name) in builtinTranslateFonts)
-                _FontRow(
-                  path: setting,
-                  name: name,
-                  selected: path == setting,
-                  onTap: () => onBuiltin(setting),
-                ),
-              _Label(AppText.t.translateFontImported),
-              if (!isBuiltinTranslateFont(path))
-                _FontRow(
-                  path: path,
-                  name: translateFontName(path),
-                  selected: true,
-                  onTap: onImport,
-                ),
-              _Row(
-                leading: Icon(LucideIcons300.upload, size: 18, color: c.ink),
-                title: AppText.t.translateFontImport,
-                onTap: onImport,
+              const SizedBox(height: DotSpace.s5),
+              SectionLabel(
+                label: AppText.t.translateFontBundled,
+                padding: EdgeInsets.zero,
               ),
-              const SizedBox(height: DotSpace.s2),
-              Text(
-                AppText.t.translateFontHint,
-                style: DotlineText.bodyS.copyWith(color: c.inkFaint),
+              ListGroup(
+                background: c.bg,
+                children: [
+                  for (final (setting, _, name) in builtinTranslateFonts)
+                    _FontRow(
+                      path: setting,
+                      name: name,
+                      selected: isTranslateFontSelected(path, setting),
+                      onTap: () => onBuiltin(setting),
+                    ),
+                ],
+              ),
+              const SizedBox(height: DotSpace.s5),
+              SectionLabel(
+                label: AppText.t.translateFontImported,
+                padding: EdgeInsets.zero,
+              ),
+              ListGroup(
+                background: c.bg,
+                children: [
+                  if (!isBuiltinTranslateFont(path))
+                    _FontRow(
+                      path: path,
+                      name: translateFontName(path),
+                      selected: true,
+                      onTap: onImport,
+                    ),
+                  ListRow(
+                    icon: LucideIcons300.upload,
+                    title: AppText.t.translateFontImport,
+                    subtitle: AppText.t.translateFontHint,
+                    showChevron: false,
+                    onTap: onImport,
+                  ),
+                ],
               ),
             ],
           ),
@@ -161,27 +160,7 @@ class _FontSheet extends StatelessWidget {
   }
 }
 
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      DotSpace.s1,
-      DotSpace.s4,
-      DotSpace.s1,
-      DotSpace.s2,
-    ),
-    child: Text(
-      text,
-      style: DotlineText.bodyS.copyWith(color: Dotline.of(context).inkMuted),
-    ),
-  );
-}
-
-/// A font, its name beside a specimen in it.
+/// A font's row: an "Aa" tile drawn in it, its name, a check if chosen.
 class _FontRow extends StatelessWidget {
   const _FontRow({
     required this.path,
@@ -198,68 +177,21 @@ class _FontRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Dotline.of(context);
-    return _Row(
-      selected: selected,
-      leading: selected
-          ? Icon(LucideIcons300.check, size: 18, color: c.ink)
-          : null,
-      title: name,
-      trailing: _InFont(
-        path: path,
-        text: 'Aa Bb 123',
-        size: 18,
-        color: c.inkMuted,
-      ),
-      onTap: onTap,
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.title,
-    required this.onTap,
-    this.leading,
-    this.trailing,
-    this.selected = false,
-  });
-
-  final String title;
-  final VoidCallback onTap;
-  final Widget? leading;
-  final Widget? trailing;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Dotline.of(context);
-    return Pressable(
-      scale: 1,
-      onTap: onTap,
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 52),
-        padding: const EdgeInsets.symmetric(horizontal: DotSpace.s3),
+    return ListRow(
+      leading: Container(
+        width: 40,
+        height: 40,
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? c.surfaceRaised : null,
-          borderRadius: BorderRadius.circular(DotRadius.m),
+          color: c.surfaceRaised,
+          borderRadius: BorderRadius.circular(DotRadius.s),
         ),
-        child: Row(
-          children: [
-            SizedBox(width: 28, child: leading),
-            Expanded(
-              child: Text(
-                title,
-                style: DotlineText.body.copyWith(color: c.ink),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            if (trailing case final t?) ...[
-              const SizedBox(width: DotSpace.s3),
-              t,
-            ],
-          ],
-        ),
+        child: _InFont(path: path, text: 'Aa', size: 18, color: c.ink),
       ),
+      title: name,
+      showChevron: false,
+      trailing: selected ? Icon(LucideIcons300.check, color: c.ink) : null,
+      onTap: onTap,
     );
   }
 }

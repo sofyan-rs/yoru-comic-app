@@ -39,7 +39,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Patrick Hand'), findsOneWidget);
+    expect(find.text('Patrick Hand SC'), findsOneWidget);
 
     await tester.tap(find.byType(FontField));
     await tester.pumpAndSettle();
@@ -51,9 +51,9 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.text('Dekko'));
+    await tester.tap(find.text('Balsamiq Sans'));
     await tester.tap(find.text(AppText.t.translateFontImport));
-    expect(picked, ['builtin:dekko']);
+    expect(picked, ['builtin:balsamiq']);
     expect(imports, 1);
   });
 }
