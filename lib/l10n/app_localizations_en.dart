@@ -1656,6 +1656,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Read on this device. Auto goes by the source\'s language. Its reading model (about 25 MB) is downloaded the first time.';
 
   @override
+  String get translateOcrModel => 'Reading model';
+
+  @override
+  String get translateOcrModelStandard => 'Standard';
+
+  @override
+  String get translateOcrModelManga => 'Japanese manga';
+
+  @override
+  String get translateOcrModelHint =>
+      'Japanese manga reads manga lettering (vertical text, small kana) better; Japanese pages only, Chinese keeps the standard model. Downloads about 21 MB the first time.';
+
+  @override
   String get translateNotes => 'Translation notes';
 
   @override

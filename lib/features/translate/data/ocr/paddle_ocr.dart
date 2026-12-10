@@ -27,7 +27,12 @@ abstract interface class PageOcr {
   /// the page shown just above it), the bottom of that page is read on top
   /// of this one, so a line cut by the seam is read whole; lines there
   /// have their top above 0.
-  Future<OcrPage> read(Uint8List bytes, OcrScript script, {Uint8List? above});
+  Future<OcrPage> read(
+    Uint8List bytes,
+    OcrScript script, {
+    OcrModel model = OcrModel.standard,
+    Uint8List? above,
+  });
 }
 
 /// Hands the page's file to an [OcrWorker], which does everything off the
@@ -47,9 +52,10 @@ class PaddleOcr implements PageOcr {
   Future<OcrPage> read(
     Uint8List bytes,
     OcrScript script, {
+    OcrModel model = OcrModel.standard,
     Uint8List? above,
   }) async {
-    final files = await _models.ensure(script);
+    final files = await _models.ensure(script, model);
     OcrPageResult page;
     try {
       page = await _worker.read((

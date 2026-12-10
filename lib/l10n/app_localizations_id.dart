@@ -1637,6 +1637,19 @@ class AppLocalizationsId extends AppLocalizations {
       'Dibaca di perangkat ini. Otomatis memilih sesuai bahasa source. Model pembacanya (sekitar 25 MB) diunduh saat pertama dipakai.';
 
   @override
+  String get translateOcrModel => 'Model pembaca';
+
+  @override
+  String get translateOcrModelStandard => 'Standar';
+
+  @override
+  String get translateOcrModelManga => 'Manga Jepang';
+
+  @override
+  String get translateOcrModelHint =>
+      'Manga Jepang lebih akurat membaca lettering manga (teks vertikal, kana kecil); hanya untuk halaman Jepang, Mandarin tetap pakai model standar. Mengunduh sekitar 21 MB saat pertama dipakai.';
+
+  @override
   String get translateNotes => 'Catatan terjemahan';
 
   @override

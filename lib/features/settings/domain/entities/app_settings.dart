@@ -151,6 +151,10 @@ abstract class AppSettings with _$AppSettings {
     /// English), `korean` or `latin`.
     @Default('auto') String translateScript,
 
+    /// Recognition model for Japanese pages: `standard` (the script's own)
+    /// or `manga` (PP-OCRv6 fine-tuned on manga, downloaded when chosen).
+    @Default('standard') String translateOcrModel,
+
     /// Translations lettered in capitals, as comics usually are.
     @Default(true) bool translateUppercase,
 

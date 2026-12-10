@@ -3122,6 +3122,30 @@ abstract class AppLocalizations {
   /// **'Read on this device. Auto goes by the source\'s language. Its reading model (about 25 MB) is downloaded the first time.'**
   String get translateScriptHint;
 
+  /// No description provided for @translateOcrModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading model'**
+  String get translateOcrModel;
+
+  /// No description provided for @translateOcrModelStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get translateOcrModelStandard;
+
+  /// No description provided for @translateOcrModelManga.
+  ///
+  /// In en, this message translates to:
+  /// **'Japanese manga'**
+  String get translateOcrModelManga;
+
+  /// No description provided for @translateOcrModelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Japanese manga reads manga lettering (vertical text, small kana) better; Japanese pages only, Chinese keeps the standard model. Downloads about 21 MB the first time.'**
+  String get translateOcrModelHint;
+
   /// No description provided for @translateNotes.
   ///
   /// In en, this message translates to:

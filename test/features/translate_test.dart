@@ -534,6 +534,46 @@ void main() {
     expect(a.forComic('X').cacheTag, a.cacheTag);
   });
 
+  test('the manga model reads Japanese only, and keys its own cache', () {
+    const standard = TranslatorConfig(
+      baseUrl: 'u',
+      apiKey: '',
+      model: 'm',
+      language: 'Indonesian',
+      autoScript: true,
+    );
+    const manga = TranslatorConfig(
+      baseUrl: 'u',
+      apiKey: '',
+      model: 'm',
+      language: 'Indonesian',
+      autoScript: true,
+      ocrModel: OcrModel.manga,
+    );
+    // The standard model keeps the keys it had.
+    expect(standard.ocrTag, isEmpty);
+    expect(
+      standard.forComic('X', sourceLanguage: 'ja').reader,
+      OcrModel.standard,
+    );
+
+    final ja = manga.forComic('X', sourceLanguage: 'ja');
+    expect(ja.reader, OcrModel.manga);
+    expect(
+      ja.cacheTag,
+      isNot(standard.forComic('X', sourceLanguage: 'ja').cacheTag),
+    );
+    expect(ja.joined(true).reader, OcrModel.manga);
+    // Chinese and the other scripts keep the standard model.
+    expect(manga.forComic('X', sourceLanguage: 'zh').reader, OcrModel.standard);
+    expect(manga.forComic('X', sourceLanguage: 'ko').reader, OcrModel.standard);
+    expect(
+      manga.forComic('X', sourceLanguage: 'zh').cacheTag,
+      standard.forComic('X', sourceLanguage: 'zh').cacheTag,
+    );
+    expect(OcrModel.parse('nope'), OcrModel.standard);
+  });
+
   test('noThinking per server', () {
     expect(noThinking('https://api.deepseek.com/v1'), {
       'thinking': {'type': 'disabled'},

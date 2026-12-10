@@ -26,6 +26,7 @@ class _Ocr implements PageOcr {
   Future<OcrPage> read(
     Uint8List bytes,
     OcrScript script, {
+    OcrModel model = OcrModel.standard,
     Uint8List? above,
   }) async => (
     width: 600,
@@ -85,6 +86,7 @@ class _ChapterOcr implements PageOcr {
   Future<OcrPage> read(
     Uint8List bytes,
     OcrScript script, {
+    OcrModel model = OcrModel.standard,
     Uint8List? above,
   }) async => (
     width: 600,

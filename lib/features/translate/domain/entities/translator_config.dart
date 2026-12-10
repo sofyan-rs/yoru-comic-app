@@ -36,6 +36,20 @@ enum OcrScript {
   }
 }
 
+/// Which recognition model reads the lines, beside the script's own.
+enum OcrModel {
+  /// The script's PaddleOCR v5 model.
+  standard,
+
+  /// PP-OCRv6 small fine-tuned on manga lettering: Japanese only, read
+  /// with the [OcrScript.cjk] script.
+  manga;
+
+  /// The setting's value as a model; unknown values are [standard].
+  static OcrModel parse(String value) =>
+      values.firstWhere((m) => m.name == value, orElse: () => standard);
+}
+
 /// How pages are translated: the app reads the text ([script]), an
 /// OpenAI-compatible chat API translates it.
 class TranslatorConfig {
@@ -45,6 +59,7 @@ class TranslatorConfig {
     required this.model,
     required this.language,
     this.script = OcrScript.cjk,
+    this.ocrModel = OcrModel.standard,
     this.notes = '',
     this.comic = '',
     this.comicKey = '',
@@ -74,6 +89,7 @@ class TranslatorConfig {
           },
     script: OcrScript.parse(s.translateScript),
     autoScript: s.translateScript == 'auto',
+    ocrModel: OcrModel.parse(s.translateOcrModel),
     mlKit: s.translateEngine == 'mlkit',
     notes: s.translateNotes.trim(),
   );
@@ -91,6 +107,7 @@ class TranslatorConfig {
     model: model,
     language: language,
     script: autoScript ? OcrScript.forLanguage(sourceLanguage) : script,
+    ocrModel: ocrModel,
     notes: notes,
     comic: title,
     comicKey: key,
@@ -105,6 +122,7 @@ class TranslatorConfig {
     model: model,
     language: language,
     script: script,
+    ocrModel: ocrModel,
     notes: notes,
     comic: comic,
     comicKey: comicKey,
@@ -131,6 +149,19 @@ class TranslatorConfig {
 
   /// Writing of the pages.
   final OcrScript script;
+
+  /// The recognition model chosen; [reader] is the one that reads.
+  final OcrModel ocrModel;
+
+  /// The model that reads the lines: [ocrModel] where it reads the
+  /// [script] (and the comic is not in Chinese, which the manga model does
+  /// not read), else [OcrModel.standard].
+  OcrModel get reader =>
+      ocrModel == OcrModel.manga &&
+          script == OcrScript.cjk &&
+          !sourceLanguage.toLowerCase().startsWith('zh')
+      ? OcrModel.manga
+      : OcrModel.standard;
 
   /// [script] is picked by the comic's language ([forComic]).
   final bool autoScript;
@@ -162,7 +193,12 @@ class TranslatorConfig {
       (mlKit
           ? 'mlkit:$sourceLanguage|$language|${script.name}'
           : '$baseUrl|$model|$language|${script.name}|$notes') +
+      ocrTag +
       (joinPages ? '|join' : '');
+
+  /// Part of the cache keys of what is read and translated: empty for the
+  /// standard model, so what it read before stays.
+  String get ocrTag => reader == OcrModel.standard ? '' : '|${reader.name}';
 
   @override
   bool operator ==(Object other) =>
@@ -172,6 +208,7 @@ class TranslatorConfig {
       other.model == model &&
       other.language == language &&
       other.script == script &&
+      other.ocrModel == ocrModel &&
       other.autoScript == autoScript &&
       other.mlKit == mlKit &&
       other.sourceLanguage == sourceLanguage &&
@@ -187,6 +224,7 @@ class TranslatorConfig {
     model,
     language,
     script,
+    ocrModel,
     notes,
     comic,
     comicKey,

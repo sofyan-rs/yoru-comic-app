@@ -212,6 +212,9 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
     final scriptSetting = context.select(
       (SettingsCubit s) => s.state.translateScript,
     );
+    final ocrModelSetting = OcrModel.parse(
+      context.select((SettingsCubit s) => s.state.translateOcrModel),
+    );
     final (uppercase, fontPath) = context.select(
       (SettingsCubit s) =>
           (s.state.translateUppercase, s.state.translateFontPath),
@@ -417,6 +420,37 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
                       AppText.t.translateScriptHint,
                       style: DotlineText.bodyS.copyWith(color: c.inkFaint),
                     ),
+                    // Only Japanese has another model so far.
+                    if (scriptSetting == 'auto' ||
+                        scriptSetting == OcrScript.cjk.name) ...[
+                      label(AppText.t.translateOcrModel),
+                      Wrap(
+                        spacing: DotSpace.s2,
+                        runSpacing: DotSpace.s2,
+                        children: [
+                          for (final (model, name) in [
+                            (
+                              OcrModel.standard,
+                              AppText.t.translateOcrModelStandard,
+                            ),
+                            (OcrModel.manga, AppText.t.translateOcrModelManga),
+                          ])
+                            DotChip(
+                              label: name,
+                              selected: ocrModelSetting == model,
+                              onTap: () => context.read<SettingsCubit>().update(
+                                (s) =>
+                                    s.copyWith(translateOcrModel: model.name),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: DotSpace.s2),
+                      Text(
+                        AppText.t.translateOcrModelHint,
+                        style: DotlineText.bodyS.copyWith(color: c.inkFaint),
+                      ),
+                    ],
                     label(AppText.t.translateLanguage),
                     LanguageDropdown(
                       value: _language,

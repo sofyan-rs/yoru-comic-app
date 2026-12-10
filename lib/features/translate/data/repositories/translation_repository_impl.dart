@@ -157,6 +157,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
             p.page.pageId,
             p.page.readImage,
             config.script,
+            config.reader,
             config.joinPages ? p.page.readPrevious : null,
           ),
       ];
@@ -342,6 +343,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
             page.pageId,
             page.readImage,
             config.script,
+            config.reader,
             config.joinPages ? page.readPrevious : null,
           ),
         );
@@ -477,6 +479,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
         pageId,
         readImage,
         config.script,
+        config.reader,
         config.joinPages ? readPrevious : null,
       );
       final read = watch.elapsedMilliseconds;
@@ -513,11 +516,14 @@ class TranslationRepositoryImpl implements TranslationRepository {
   Future<PageTranslation> _source(
     String pageId,
     Future<Uint8List> Function() readImage,
-    OcrScript script, [
+    OcrScript script,
+    OcrModel reader, [
     Future<Uint8List> Function()? readPrevious,
   ]) async {
     final key =
-        '$_ocrVersion|$pageId|${script.name}${readPrevious == null ? '' : '|j'}';
+        '$_ocrVersion|$pageId|${script.name}'
+        '${reader == OcrModel.standard ? '' : '|${reader.name}'}'
+        '${readPrevious == null ? '' : '|j'}';
     if (await _cache.get(key) case final stored?) return stored;
     Uint8List? above;
     if (readPrevious != null) {
@@ -528,7 +534,12 @@ class TranslationRepositoryImpl implements TranslationRepository {
         debugPrint('Translate: page before unreadable: $e');
       }
     }
-    final page = await _ocr.read(await readImage(), script, above: above);
+    final page = await _ocr.read(
+      await readImage(),
+      script,
+      model: reader,
+      above: above,
+    );
     final source = PageTranslation(
       aspect: page.height / page.width,
       blocks: [

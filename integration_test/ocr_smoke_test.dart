@@ -3,6 +3,8 @@
 //   flutter test integration_test/ocr_smoke_test.dart -d windows \
 //     --dart-define=OCR_PAGE=<path to a page image> --dart-define=OCR_SCRIPT=cjk
 //
+// --dart-define=OCR_MODEL=manga reads with that recognition model.
+//
 // Downloads the models on first run. Skipped without OCR_PAGE.
 import 'dart:io';
 
@@ -17,6 +19,7 @@ import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 const _page = String.fromEnvironment('OCR_PAGE');
 const _script = String.fromEnvironment('OCR_SCRIPT', defaultValue: 'cjk');
 // The page shown above OCR_PAGE, read on top of it (the vertical reader).
+const _model = String.fromEnvironment('OCR_MODEL', defaultValue: 'standard');
 const _above = String.fromEnvironment('OCR_ABOVE');
 
 void main() {
@@ -36,6 +39,7 @@ void main() {
         final page = await ocr.read(
           await file.readAsBytes(),
           OcrScript.parse(_script),
+          model: OcrModel.parse(_model),
           above: _above.isEmpty ? null : await File(_above).readAsBytes(),
         );
         lines = page.lines;
