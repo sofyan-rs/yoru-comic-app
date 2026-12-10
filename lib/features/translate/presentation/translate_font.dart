@@ -14,6 +14,17 @@ import 'package:yoru/core/assets/fonts.gen.dart';
 /// family and the name. An empty setting is the first.
 const builtinTranslateFonts = <(String, String, String)>[
   ('', FontFamily.patrickHand, 'Patrick Hand'),
+  ('builtin:dekko', FontFamily.dekko, 'Dekko'),
+  ('builtin:balsamiq', FontFamily.balsamiqSans, 'Balsamiq Sans'),
+  ('builtin:shantell', FontFamily.shantellSans, 'Shantell Sans'),
+  (
+    'builtin:shantell-italic',
+    FontFamily.shantellSansItalic,
+    'Shantell Sans Italic',
+  ),
+  ('builtin:mali', FontFamily.mali, 'Mali'),
+  ('builtin:pangolin', FontFamily.pangolin, 'Pangolin'),
+  ('builtin:patrickhandsc', FontFamily.patrickHandSC, 'Patrick Hand SC'),
   ('builtin:komika', FontFamily.komikaHand, 'Komika Hand'),
   ('builtin:comicneue', FontFamily.comicNeue, 'Comic Neue'),
 ];

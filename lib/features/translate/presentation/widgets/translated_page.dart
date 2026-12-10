@@ -423,7 +423,12 @@ TextStyle bubbleTextStyle(
   decoration: TextDecoration.none,
 );
 
-const _boldFonts = {FontFamily.komikaHand, FontFamily.comicNeue};
+const _boldFonts = {
+  FontFamily.komikaHand,
+  FontFamily.comicNeue,
+  FontFamily.shantellSans,
+  FontFamily.shantellSansItalic,
+};
 
 /// Largest lettering on a page shown [pageWidth] wide when the original's
 /// size is not known: about a comic's usual (2.5 % of the page width), 9

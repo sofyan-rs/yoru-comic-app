@@ -139,6 +139,44 @@ flutter:
       fonts:
         - asset: assets/fonts/ComicNeue-Bold.ttf
           weight: 700
+    # From Google Fonts, subset to Latin, Greek and Cyrillic without hinting
+    # (letters a font lacks fall back to Comic Neue, then Geist).
+    # SIL OFL 1.1, assets/fonts/Dekko-OFL.txt.
+    - family: Dekko
+      fonts:
+        - asset: assets/fonts/Dekko-Regular.ttf
+          weight: 400
+    # SIL OFL 1.1, assets/fonts/BalsamiqSans-OFL.txt.
+    - family: BalsamiqSans
+      fonts:
+        - asset: assets/fonts/BalsamiqSans-Regular.ttf
+          weight: 400
+    # SIL OFL 1.1, assets/fonts/ShantellSans-OFL.txt; its variable fonts
+    # instanced at Bold.
+    - family: ShantellSans
+      fonts:
+        - asset: assets/fonts/ShantellSans-Bold.ttf
+          weight: 700
+    # SIL OFL 1.1, assets/fonts/ShantellSans-OFL.txt.
+    - family: ShantellSansItalic
+      fonts:
+        - asset: assets/fonts/ShantellSans-BoldItalic.ttf
+          weight: 700
+    # SIL OFL 1.1, assets/fonts/Mali-OFL.txt.
+    - family: Mali
+      fonts:
+        - asset: assets/fonts/Mali-Regular.ttf
+          weight: 400
+    # SIL OFL 1.1, assets/fonts/Pangolin-OFL.txt.
+    - family: Pangolin
+      fonts:
+        - asset: assets/fonts/Pangolin-Regular.ttf
+          weight: 400
+    # SIL OFL 1.1, assets/fonts/PatrickHandSC-OFL.txt.
+    - family: PatrickHandSC
+      fonts:
+        - asset: assets/fonts/PatrickHandSC-Regular.ttf
+          weight: 400
 
 # Native launch screen: black, matching the Flutter splash. Android 12+ shows
 # the launcher icon on black. Regenerate with `dart run flutter_native_splash:create`.

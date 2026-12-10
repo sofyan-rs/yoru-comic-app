@@ -1621,6 +1621,15 @@ class AppLocalizationsId extends AppLocalizations {
   String get translateFontImport => 'Impor…';
 
   @override
+  String get translateFontBundled => 'Bawaan';
+
+  @override
+  String get translateFontImported => 'Diimpor';
+
+  @override
+  String get translateFontSample => 'Hei! Kamu lagi ngapain?!';
+
+  @override
   String get translateScript => 'Teks di halaman';
 
   @override

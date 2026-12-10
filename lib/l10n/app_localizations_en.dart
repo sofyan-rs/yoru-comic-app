@@ -1640,6 +1640,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get translateFontImport => 'Import…';
 
   @override
+  String get translateFontBundled => 'Bundled';
+
+  @override
+  String get translateFontImported => 'Imported';
+
+  @override
+  String get translateFontSample => 'Hey! What are you doing?!';
+
+  @override
   String get translateScript => 'Text in pages';
 
   @override

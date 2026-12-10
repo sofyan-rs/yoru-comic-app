@@ -3092,6 +3092,24 @@ abstract class AppLocalizations {
   /// **'Import…'**
   String get translateFontImport;
 
+  /// No description provided for @translateFontBundled.
+  ///
+  /// In en, this message translates to:
+  /// **'Bundled'**
+  String get translateFontBundled;
+
+  /// No description provided for @translateFontImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported'**
+  String get translateFontImported;
+
+  /// No description provided for @translateFontSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Hey! What are you doing?!'**
+  String get translateFontSample;
+
   /// No description provided for @translateScript.
   ///
   /// In en, this message translates to:

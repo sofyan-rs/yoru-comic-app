@@ -16,6 +16,7 @@ import 'package:yoru/features/translate/data/datasources/llm_translator.dart';
 import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 import 'package:yoru/core/utils/utils.dart';
 import 'package:yoru/features/translate/presentation/translate_font.dart';
+import 'package:yoru/features/translate/presentation/widgets/font_sheet.dart';
 import 'package:yoru/features/translate/presentation/widgets/language_dropdown.dart';
 
 /// An OpenAI-compatible server the screen can fill in.
@@ -533,33 +534,9 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
                       ],
                     ),
                     label(AppText.t.translateFont),
-                    Wrap(
-                      spacing: DotSpace.s2,
-                      runSpacing: DotSpace.s2,
-                      children: [
-                        for (final (setting, _, name) in builtinTranslateFonts)
-                          DotChip(
-                            label: name,
-                            selected: fontPath == setting,
-                            onTap: () => _useBuiltinFont(setting),
-                          ),
-                        if (!isBuiltinTranslateFont(fontPath))
-                          DotChip(
-                            label: translateFontName(fontPath),
-                            selected: true,
-                            onTap: _importFont,
-                          ),
-                        DotChip(
-                          label: AppText.t.translateFontImport,
-                          trailing: LucideIcons300.upload,
-                          onTap: _importFont,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: DotSpace.s2),
-                    Text(
-                      AppText.t.translateFontHint,
-                      style: DotlineText.bodyS.copyWith(color: c.inkFaint),
+                    FontField(
+                      onBuiltin: _useBuiltinFont,
+                      onImport: _importFont,
                     ),
                     const SizedBox(height: DotSpace.s4),
                     DotButton(
