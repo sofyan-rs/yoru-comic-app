@@ -210,12 +210,9 @@ class _TranslatedPageState extends State<TranslatedPage> {
   @override
   Widget build(BuildContext context) {
     if (widget.config == null) return widget.child;
-    final (uppercase, fontPath, fill) = context.select(
-      (SettingsCubit s) => (
-        s.state.translateUppercase,
-        s.state.translateFontPath,
-        s.state.translateErase == 'fill',
-      ),
+    final (uppercase, fontPath) = context.select(
+      (SettingsCubit s) =>
+          (s.state.translateUppercase, s.state.translateFontPath),
     );
     if (fontPath != _fontPath) _useFont(fontPath);
     final translation = _translation;
@@ -244,7 +241,6 @@ class _TranslatedPageState extends State<TranslatedPage> {
                             translation,
                             image,
                             uppercase: uppercase,
-                            fill: fill,
                           ),
                         ),
                       ),
@@ -294,12 +290,11 @@ class _TranslatedPageState extends State<TranslatedPage> {
     PageTranslation translation,
     Rect image, {
     required bool uppercase,
-    required bool fill,
   }) {
     final scaler = MediaQuery.textScalerOf(context);
     // Fitting the text measures it many times: done once for a page at a
     // size, not on every rebuild.
-    final key = (translation, image, uppercase, fill, _family, scaler);
+    final key = (translation, image, uppercase, _family, scaler);
     if (key == _laidOutFor && _laidOut != null) return _laidOut!;
     _laidOutFor = key;
     return _laidOut = Stack(
@@ -311,7 +306,6 @@ class _TranslatedPageState extends State<TranslatedPage> {
             uppercase ? b.text.toUpperCase() : b.text,
             image: image,
             scaler: scaler,
-            fill: fill,
             // The other blocks' lettering, which this one must not cover
             // when it grows (two balloons side by side).
             avoid: [
@@ -364,7 +358,6 @@ class _TranslatedPageState extends State<TranslatedPage> {
     String text, {
     required Rect image,
     required TextScaler scaler,
-    required bool fill,
     List<Rect> avoid = const [],
   }) {
     Rect onImage(double l, double t, double r, double b) =>
@@ -395,7 +388,7 @@ class _TranslatedPageState extends State<TranslatedPage> {
         dark: block.dark,
         // The colour behind the letters where it is one flat colour: the
         // box blends into the balloon.
-        background: fill && block.flat
+        background: block.flat
             ? switch (block.background) {
                 final c? => Color(c),
                 null => null,

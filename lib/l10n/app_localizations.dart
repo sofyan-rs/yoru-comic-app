@@ -3098,30 +3098,6 @@ abstract class AppLocalizations {
   /// **'Bundled'**
   String get translateFontBundled;
 
-  /// No description provided for @translateErase.
-  ///
-  /// In en, this message translates to:
-  /// **'Original lettering'**
-  String get translateErase;
-
-  /// No description provided for @translateEraseBox.
-  ///
-  /// In en, this message translates to:
-  /// **'Box'**
-  String get translateEraseBox;
-
-  /// No description provided for @translateEraseFill.
-  ///
-  /// In en, this message translates to:
-  /// **'Fill colour'**
-  String get translateEraseFill;
-
-  /// No description provided for @translateEraseHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Fill colour paints the box in the balloon\'s own colour, so it blends in. On art or screentone it stays a white or black box. Pages translated before keep the box until translated again.'**
-  String get translateEraseHint;
-
   /// No description provided for @translateFontImported.
   ///
   /// In en, this message translates to:

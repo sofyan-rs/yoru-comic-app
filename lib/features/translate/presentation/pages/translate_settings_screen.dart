@@ -213,7 +213,6 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
     final scriptSetting = context.select(
       (SettingsCubit s) => s.state.translateScript,
     );
-    final erase = context.select((SettingsCubit s) => s.state.translateErase);
     final ocrModelSetting = OcrModel.parse(
       context.select((SettingsCubit s) => s.state.translateOcrModel),
     );
@@ -538,29 +537,6 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
                     FontField(
                       onBuiltin: _useBuiltinFont,
                       onImport: _importFont,
-                    ),
-                    label(AppText.t.translateErase),
-                    Wrap(
-                      spacing: DotSpace.s2,
-                      runSpacing: DotSpace.s2,
-                      children: [
-                        for (final (setting, name) in [
-                          ('box', AppText.t.translateEraseBox),
-                          ('fill', AppText.t.translateEraseFill),
-                        ])
-                          DotChip(
-                            label: name,
-                            selected: erase == setting,
-                            onTap: () => context.read<SettingsCubit>().update(
-                              (s) => s.copyWith(translateErase: setting),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: DotSpace.s2),
-                    Text(
-                      AppText.t.translateEraseHint,
-                      style: DotlineText.bodyS.copyWith(color: c.inkFaint),
                     ),
                     const SizedBox(height: DotSpace.s4),
                     DotButton(
