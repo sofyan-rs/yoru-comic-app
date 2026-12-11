@@ -10,6 +10,7 @@ class TranslatedChapter {
     required this.chapterNumber,
     required this.pages,
     required this.at,
+    this.languages = const [],
   });
 
   factory TranslatedChapter.fromJson(Map<String, dynamic> json) =>
@@ -21,6 +22,10 @@ class TranslatedChapter {
         chapterNumber: json['chapterNumber'] as String? ?? '',
         pages: [for (final p in json['pages'] as List<dynamic>) p as String],
         at: DateTime.fromMillisecondsSinceEpoch(json['at'] as int? ?? 0),
+        languages: [
+          for (final l in json['languages'] as List<dynamic>? ?? const [])
+            l as String,
+        ],
       );
 
   /// The comic's key (series slug).
@@ -40,6 +45,10 @@ class TranslatedChapter {
   /// When it was last translated.
   final DateTime at;
 
+  /// Languages it was translated into (`TranslatorConfig.language`), the
+  /// last one first.
+  final List<String> languages;
+
   String get key => '$comic|$chapter';
 
   Map<String, dynamic> toJson() => {
@@ -50,7 +59,25 @@ class TranslatedChapter {
     'chapterNumber': chapterNumber,
     'pages': pages,
     'at': at.millisecondsSinceEpoch,
+    'languages': languages,
   };
+
+  /// This chapter translated into [language] at [at] too, on top of
+  /// [before] (its entry so far).
+  TranslatedChapter mergedInto(TranslatedChapter? before) => TranslatedChapter(
+    comic: comic,
+    comicTitle: comicTitle,
+    cover: cover,
+    chapter: chapter,
+    chapterNumber: chapterNumber,
+    pages: pages,
+    at: at,
+    languages: [
+      ...languages,
+      for (final l in before?.languages ?? const <String>[])
+        if (!languages.contains(l)) l,
+    ],
+  );
 }
 
 /// A [chapter] with translations stored: how many of its pages have one,

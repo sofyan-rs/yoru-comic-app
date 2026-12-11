@@ -16,6 +16,11 @@ import 'package:yoru/features/translate/domain/usecases/translate_page.dart';
 /// the reader is left.
 final translatedComics = <String>{};
 
+/// Comics (by key) the reader translates into another language than the
+/// settings' (a chapter opened from Library › Translations in a language
+/// it was stored in). Forgotten with [translatedComics].
+final translateLanguageFor = <String, String>{};
+
 /// Pages after the one on screen translated too, so they are ready (or
 /// nearly) when the reader gets there: with the page on screen, at most
 /// four pages are translated at a time, not the whole chapter.

@@ -24,8 +24,22 @@ class TranslationStorageRepositoryImpl implements TranslationStorageRepository {
   final OcrModels _models;
 
   @override
-  Future<void> record(TranslatedChapter chapter) =>
-      _box.put(chapter.key, jsonEncode(chapter.toJson()));
+  Future<void> record(TranslatedChapter chapter) {
+    TranslatedChapter? before;
+    if (_box.get(chapter.key) case final raw?) {
+      try {
+        before = TranslatedChapter.fromJson(
+          jsonDecode(raw) as Map<String, dynamic>,
+        );
+      } catch (_) {
+        // Unreadable: replaced.
+      }
+    }
+    return _box.put(
+      chapter.key,
+      jsonEncode(chapter.mergedInto(before).toJson()),
+    );
+  }
 
   @override
   Future<List<StoredChapter>> chapters() async {

@@ -749,5 +749,47 @@
   "translateOcrModels": "OCR models",
   "translateOcrModelsHint": "Downloaded again when needed",
   "translateOcrModelsDeleteConfirm": "They're downloaded again the next time a page is translated.",
-  "translateStorageDeleted": "Deleted"
+  "translateStorageDeleted": "Deleted",
+  "translateStorageLanguages": "{pages} pages · {size} · {languages}",
+  "@translateStorageLanguages": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      },
+      "languages": {
+        "type": "String"
+      }
+    }
+  },
+  "translateOpenIn": "Open in which language?",
+  "translateOpenInHint": "Stored in {stored}. Translating into {current} uses tokens again.",
+  "@translateOpenInHint": {
+    "placeholders": {
+      "stored": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "translateReadIn": "Read in {language}",
+  "@translateReadIn": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "translateInto": "Translate into {language}",
+  "@translateInto": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  }
 }

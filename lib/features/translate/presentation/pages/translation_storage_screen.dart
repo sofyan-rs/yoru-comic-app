@@ -1,3 +1,4 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yoru/core/constants/texts.dart';
@@ -10,7 +11,9 @@ import 'package:yoru/core/utils/utils.dart';
 import 'package:yoru/features/comic_detail/domain/usecases/get_comic_details.dart';
 import 'package:yoru/features/comic_detail/presentation/pages/comic_details_screen.dart';
 import 'package:yoru/features/reader/presentation/pages/read_chapter_screen.dart';
+import 'package:yoru/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:yoru/features/translate/domain/entities/translated_chapter.dart';
+import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 import 'package:yoru/features/translate/domain/usecases/manage_translation_storage.dart';
 import 'package:yoru/features/translate/presentation/reader_translation.dart';
 
@@ -53,6 +56,23 @@ class _TranslationStorageScreenState extends State<TranslationStorageScreen> {
   /// reader needs its chapter list); offline, its stored copy.
   Future<void> _read(TranslatedChapter chapter) async {
     if (_opening != null) return;
+    // Stored in other languages only: read in one of them, or translate
+    // into the settings' (tokens again).
+    final current = TranslatorConfig.fromSettings(
+      context.read<SettingsCubit>().state,
+    ).language;
+    String? language;
+    if (chapter.languages.isNotEmpty &&
+        !chapter.languages.any(
+          (l) => l.toLowerCase() == current.toLowerCase(),
+        )) {
+      language = await showDotSheet<String>(
+        context: context,
+        builder: (_) =>
+            _LanguageSheet(stored: chapter.languages, current: current),
+      );
+      if (language == null || !mounted) return;
+    }
     setState(() => _opening = chapter.key);
     final loaded = await getIt<GetComicDetails>()(chapter.comic);
     if (!mounted) return;
@@ -61,6 +81,11 @@ class _TranslationStorageScreenState extends State<TranslationStorageScreen> {
       (failure) => showSnackBar(context: context, message: failure.message),
       (loaded) async {
         translatedComics.add(chapter.comic);
+        if (language != null && language != current) {
+          translateLanguageFor[chapter.comic] = language;
+        } else {
+          translateLanguageFor.remove(chapter.comic);
+        }
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => ReadChapterScreen(
@@ -217,10 +242,13 @@ class _TranslationStorageScreenState extends State<TranslationStorageScreen> {
               for (final c in chapters)
                 ListRow(
                   title: AppText.chapterName(c.chapter.chapterNumber),
-                  subtitle: t.translateStoragePages(
-                    c.pages,
-                    formatBytes(c.bytes),
-                  ),
+                  subtitle: c.chapter.languages.isEmpty
+                      ? t.translateStoragePages(c.pages, formatBytes(c.bytes))
+                      : t.translateStorageLanguages(
+                          c.pages,
+                          formatBytes(c.bytes),
+                          c.chapter.languages.join(', '),
+                        ),
                   trailing: _opening == c.chapter.key
                       ? const SizedBox.square(
                           dimension: DotSize.touchTarget,
@@ -289,6 +317,53 @@ class _ComicRow extends StatelessWidget {
         title: comic.comicTitle,
         cover: comic.cover,
       ),
+    );
+  }
+}
+
+/// Asks which language a chapter stored in [stored] (not [current], the
+/// settings') opens in: pops the language.
+class _LanguageSheet extends StatelessWidget {
+  const _LanguageSheet({required this.stored, required this.current});
+
+  final List<String> stored;
+  final String current;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Dotline.of(context);
+    final t = AppText.t;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ActionSheetHeader(
+          icon: LucideIcons300.languages,
+          title: t.translateOpenIn,
+        ),
+        const SizedBox(height: DotSpace.s4),
+        Text(
+          t.translateOpenInHint(stored.join(', '), current),
+          style: DotlineText.body.copyWith(color: c.inkMuted),
+        ),
+        const SizedBox(height: DotSpace.s4),
+        ListGroup(
+          background: c.bg,
+          children: [
+            for (final language in stored)
+              ListRow(
+                icon: LucideIcons300.bookOpen,
+                title: t.translateReadIn(language),
+                onTap: () => Navigator.of(context).pop(language),
+              ),
+            ListRow(
+              icon: LucideIcons300.languages,
+              title: t.translateInto(current),
+              onTap: () => Navigator.of(context).pop(current),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -1914,4 +1914,27 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get translateStorageDeleted => 'Dihapus';
+
+  @override
+  String translateStorageLanguages(int pages, String size, String languages) {
+    return '$pages halaman · $size · $languages';
+  }
+
+  @override
+  String get translateOpenIn => 'Buka dalam bahasa apa?';
+
+  @override
+  String translateOpenInHint(String stored, String current) {
+    return 'Tersimpan dalam $stored. Menerjemahkan ke $current memakai token lagi.';
+  }
+
+  @override
+  String translateReadIn(String language) {
+    return 'Baca dalam $language';
+  }
+
+  @override
+  String translateInto(String language) {
+    return 'Terjemahkan ke $language';
+  }
 }

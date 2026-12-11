@@ -3607,6 +3607,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deleted'**
   String get translateStorageDeleted;
+
+  /// No description provided for @translateStorageLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'{pages} pages · {size} · {languages}'**
+  String translateStorageLanguages(int pages, String size, String languages);
+
+  /// No description provided for @translateOpenIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in which language?'**
+  String get translateOpenIn;
+
+  /// No description provided for @translateOpenInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored in {stored}. Translating into {current} uses tokens again.'**
+  String translateOpenInHint(String stored, String current);
+
+  /// No description provided for @translateReadIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Read in {language}'**
+  String translateReadIn(String language);
+
+  /// No description provided for @translateInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate into {language}'**
+  String translateInto(String language);
 }
 
 class _AppLocalizationsDelegate

@@ -584,5 +584,10 @@
   "translateOcrModels": "Model OCR",
   "translateOcrModelsHint": "Diunduh lagi saat dibutuhkan",
   "translateOcrModelsDeleteConfirm": "Model diunduh lagi saat halaman berikutnya diterjemahkan.",
-  "translateStorageDeleted": "Dihapus"
+  "translateStorageDeleted": "Dihapus",
+  "translateStorageLanguages": "{pages} halaman · {size} · {languages}",
+  "translateOpenIn": "Buka dalam bahasa apa?",
+  "translateOpenInHint": "Tersimpan dalam {stored}. Menerjemahkan ke {current} memakai token lagi.",
+  "translateReadIn": "Baca dalam {language}",
+  "translateInto": "Terjemahkan ke {language}"
 }

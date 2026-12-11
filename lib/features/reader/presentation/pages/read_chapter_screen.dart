@@ -290,6 +290,7 @@ class _ReadChapterViewState extends State<_ReadChapterView>
     if (!_toAnotherChapter) {
       _stopTranslating();
       translatedComics.remove(widget.comicSlug);
+      translateLanguageFor.remove(widget.comicSlug);
     }
     _scrub.dispose();
     _autoHide?.cancel();
@@ -661,6 +662,10 @@ class _ReadChapterViewState extends State<_ReadChapterView>
             )
             // One image under the next: balloons cut by a seam read whole.
             .joined(settings.readingDirection == ReadingDirection.vertical)
+            .inLanguage(
+              translateLanguageFor[widget.comicSlug] ??
+                  TranslatorConfig.fromSettings(settings).language,
+            )
       : null;
 
   /// A server translates whole chapters (`translateMode: chapter`); ML Kit
@@ -674,7 +679,7 @@ class _ReadChapterViewState extends State<_ReadChapterView>
   void _translateAhead(_Segment segment, int page) {
     final config = _translator(_settings.state);
     if (config == null) return;
-    _recordTranslated(segment);
+    _recordTranslated(segment, config.language);
     if (_byChapter(config)) {
       unawaited(_translateChapter(segment, page));
       return;
@@ -688,13 +693,15 @@ class _ReadChapterViewState extends State<_ReadChapterView>
     );
   }
 
-  /// Chapters (slugs) noted in the list of translated chapters.
+  /// Chapters (`slug|language`) noted in the list of translated chapters.
   final _recorded = <String>{};
 
-  /// Notes [segment] in the list of translated chapters (Library ›
-  /// Translations), once a reader.
-  void _recordTranslated(_Segment segment) {
-    if (segment.images.isEmpty || !_recorded.add(segment.slug)) return;
+  /// Notes [segment], translated into [language], in the list of
+  /// translated chapters (Library › Translations), once a reader.
+  void _recordTranslated(_Segment segment, String language) {
+    if (segment.images.isEmpty || !_recorded.add('${segment.slug}|$language')) {
+      return;
+    }
     unawaited(
       getIt<ManageTranslationStorage>().record(
         TranslatedChapter(
@@ -705,6 +712,7 @@ class _ReadChapterViewState extends State<_ReadChapterView>
           chapterNumber: segment.content.chapterNumber,
           pages: segment.images,
           at: DateTime.now(),
+          languages: [language],
         ),
       ),
     );
@@ -821,7 +829,10 @@ class _ReadChapterViewState extends State<_ReadChapterView>
   Future<void> _toggleTranslation() async {
     if (_translating) {
       _stopTranslating();
-      setState(() => translatedComics.remove(widget.comicSlug));
+      setState(() {
+        translatedComics.remove(widget.comicSlug);
+        translateLanguageFor.remove(widget.comicSlug);
+      });
       return;
     }
     if (TranslatorConfig.configured(_settings.state) == null) {

@@ -3,7 +3,8 @@ import 'package:yoru/features/translate/domain/entities/translated_chapter.dart'
 /// What translating keeps on the device: the chapters translated, with the
 /// translations stored for their pages, and the OCR models.
 abstract interface class TranslationStorageRepository {
-  /// Notes that [chapter] is being translated (again).
+  /// Notes that [chapter] is being translated (again), into its
+  /// languages on top of those it was translated into before.
   Future<void> record(TranslatedChapter chapter);
 
   /// Chapters with translations stored, the last translated first.

@@ -109,6 +109,27 @@ void main() {
       expect((await storage.chapters()).length, 3 - 1);
     });
 
+    test('a chapter keeps every language it was translated into, '
+        'the last first', () async {
+      TranslatedChapter into(String language) => TranslatedChapter(
+        comic: 'comic',
+        comicTitle: 'Comic',
+        cover: '',
+        chapter: 'ch1',
+        chapterNumber: '1',
+        pages: const ['a1'],
+        at: DateTime(2026),
+        languages: [language],
+      );
+      await storage.record(into('English'));
+      await storage.record(into('Indonesian'));
+      await storage.record(into('English'));
+      await cache.put('a1', 'k', _page);
+
+      final [stored] = await storage.chapters();
+      expect(stored.chapter.languages, ['English', 'Indonesian']);
+    });
+
     test('deleting a chapter drops its pages only', () async {
       final ch1 = _chapter('ch1', ['a1'], 1);
       await storage.record(ch1);

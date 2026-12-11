@@ -115,6 +115,23 @@ class TranslatorConfig {
     sourceLanguage: sourceLanguage ?? '',
   );
 
+  /// This config translating into [target] instead.
+  TranslatorConfig inLanguage(String target) => TranslatorConfig(
+    baseUrl: baseUrl,
+    apiKey: apiKey,
+    model: model,
+    language: target,
+    script: script,
+    ocrModel: ocrModel,
+    notes: notes,
+    comic: comic,
+    comicKey: comicKey,
+    autoScript: autoScript,
+    mlKit: mlKit,
+    sourceLanguage: sourceLanguage,
+    joinPages: joinPages,
+  );
+
   /// This config with [joinPages] set to [join].
   TranslatorConfig joined(bool join) => TranslatorConfig(
     baseUrl: baseUrl,

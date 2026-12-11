@@ -1942,4 +1942,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get translateStorageDeleted => 'Deleted';
+
+  @override
+  String translateStorageLanguages(int pages, String size, String languages) {
+    return '$pages pages · $size · $languages';
+  }
+
+  @override
+  String get translateOpenIn => 'Open in which language?';
+
+  @override
+  String translateOpenInHint(String stored, String current) {
+    return 'Stored in $stored. Translating into $current uses tokens again.';
+  }
+
+  @override
+  String translateReadIn(String language) {
+    return 'Read in $language';
+  }
+
+  @override
+  String translateInto(String language) {
+    return 'Translate into $language';
+  }
 }
