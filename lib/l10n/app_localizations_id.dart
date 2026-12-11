@@ -1871,4 +1871,60 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get appearanceMenuDescription => 'Tema, bahasa, animasi dan suara';
+
+  @override
+  String get translateStorage => 'Terjemahan';
+
+  @override
+  String get translateStorageDescription => 'Chapter terjemahan dan model OCR';
+
+  @override
+  String get translateStorageChapters => 'Chapter diterjemahkan';
+
+  @override
+  String get translateStorageEmpty => 'Belum ada chapter yang diterjemahkan';
+
+  @override
+  String get translateStorageEmptyHint =>
+      'Chapter yang kamu terjemahkan di reader muncul di sini.';
+
+  @override
+  String get translateStorageSize => 'Penyimpanan';
+
+  @override
+  String translateStoragePages(int pages, String size) {
+    return '$pages halaman · $size';
+  }
+
+  @override
+  String translateStorageComic(int chapters, String size) {
+    return '$chapters chapter · $size';
+  }
+
+  @override
+  String get translateStorageClearAll => 'Hapus semua';
+
+  @override
+  String get translateStorageClearAllConfirm =>
+      'Hapus semua terjemahan tersimpan? Halaman diterjemahkan ulang saat dibaca dengan terjemahan aktif.';
+
+  @override
+  String get translateStorageRemove => 'Hapus terjemahan';
+
+  @override
+  String get translateStorageRemoveConfirm =>
+      'Halamannya diterjemahkan ulang saat dibaca dengan terjemahan aktif.';
+
+  @override
+  String get translateOcrModels => 'Model OCR';
+
+  @override
+  String get translateOcrModelsHint => 'Diunduh lagi saat dibutuhkan';
+
+  @override
+  String get translateOcrModelsDeleteConfirm =>
+      'Model diunduh lagi saat halaman berikutnya diterjemahkan.';
+
+  @override
+  String get translateStorageDeleted => 'Dihapus';
 }

@@ -1,0 +1,282 @@
+import 'package:lucide_icons_flutter/lucide_icons_300.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:yoru/core/constants/texts.dart';
+import 'package:yoru/core/di/injection.dart';
+import 'package:yoru/core/presentation/widgets/dotline/dotline.dart';
+import 'package:yoru/core/theme/dotline_colors.dart';
+import 'package:yoru/core/theme/dotline_text.dart';
+import 'package:yoru/core/theme/dotline_tokens.dart';
+import 'package:yoru/core/utils/utils.dart';
+import 'package:yoru/features/translate/domain/entities/translated_chapter.dart';
+import 'package:yoru/features/translate/domain/usecases/manage_translation_storage.dart';
+
+/// What translating keeps on the device: the chapters translated, by
+/// comic, each with its pages and bytes, deleted one at a time or all
+/// together; and the OCR models.
+class TranslationStorageScreen extends StatefulWidget {
+  const TranslationStorageScreen({super.key});
+
+  static Future<void> open(BuildContext context) => Navigator.of(context)
+      .push<void>(
+        MaterialPageRoute(builder: (_) => const TranslationStorageScreen()),
+      );
+
+  @override
+  State<TranslationStorageScreen> createState() =>
+      _TranslationStorageScreenState();
+}
+
+typedef _Usage = ({List<StoredChapter> chapters, int translations, int models});
+
+class _TranslationStorageScreenState extends State<TranslationStorageScreen> {
+  final _storage = getIt<ManageTranslationStorage>();
+  late Future<_Usage> _usage = _load();
+
+  Future<_Usage> _load() async {
+    final (chapters, translations, models) = await (
+      _storage.chapters(),
+      _storage.translationsSize(),
+      _storage.ocrModelsSize(),
+    ).wait;
+    return (chapters: chapters, translations: translations, models: models);
+  }
+
+  /// Runs [delete] once the reader agrees, then measures again.
+  Future<void> _delete({
+    required IconData icon,
+    required String title,
+    required String message,
+    required Future<void> Function() delete,
+  }) async {
+    final agreed = await showDotSheet<bool>(
+      context: context,
+      builder: (_) => _ConfirmSheet(icon: icon, title: title, message: message),
+    );
+    if (agreed != true) return;
+    await delete();
+    if (!mounted) return;
+    setState(() => _usage = _load());
+    showSnackBar(context: context, message: AppText.t.translateStorageDeleted);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Column(
+        children: [
+          DotTopBar(title: AppText.t.translateStorage),
+          Expanded(
+            child: FutureBuilder<_Usage>(
+              future: _usage,
+              builder: (context, snapshot) {
+                final usage = snapshot.data;
+                if (usage == null) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                return LayoutBuilder(
+                  builder: (context, constraints) => ListView(
+                    padding: contentInset(constraints.maxWidth).copyWith(
+                      top: DotSpace.s4,
+                      bottom:
+                          DotSpace.s6 + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    children: _content(usage),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  List<Widget> _content(_Usage usage) {
+    final t = AppText.t;
+    // By comic, in the order of their last translated chapter.
+    final comics = <String, List<StoredChapter>>{};
+    for (final c in usage.chapters) {
+      (comics[c.chapter.comic] ??= []).add(c);
+    }
+    Widget padded(Widget child) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: DotSpace.s4),
+      child: child,
+    );
+
+    return [
+      padded(
+        Row(
+          children: [
+            Expanded(
+              child: StatTile(
+                value: '${usage.chapters.length}',
+                label: t.translateStorageChapters,
+                labelOnTop: true,
+              ),
+            ),
+            const SizedBox(width: DotSpace.s3),
+            Expanded(
+              child: StatTile(
+                value: formatBytes(usage.translations + usage.models),
+                label: t.translateStorageSize,
+                labelOnTop: true,
+              ),
+            ),
+          ],
+        ),
+      ),
+      if (usage.models > 0) ...[
+        const SizedBox(height: DotSpace.s3),
+        padded(
+          ListGroup(
+            children: [
+              ListRow(
+                icon: LucideIcons300.scanText,
+                title: t.translateOcrModels,
+                subtitle: t.translateOcrModelsHint,
+                value: formatBytes(usage.models),
+                trailing: const _TrashIcon(),
+                showChevron: false,
+                onTap: () => _delete(
+                  icon: LucideIcons300.scanText,
+                  title: t.translateOcrModels,
+                  message: t.translateOcrModelsDeleteConfirm,
+                  delete: _storage.deleteOcrModels,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+      const SizedBox(height: DotSpace.s3),
+      SectionLabel(
+        label: t.translateStorageChapters,
+        actionLabel: usage.translations > 0 ? t.translateStorageClearAll : null,
+        onAction: usage.translations > 0
+            ? () => _delete(
+                icon: LucideIcons300.trash2,
+                title: t.translateStorageClearAll,
+                message: t.translateStorageClearAllConfirm,
+                delete: _storage.clearTranslations,
+              )
+            : null,
+      ),
+      if (comics.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: DotSpace.s6),
+          child: EmptyState(
+            icon: LucideIcons300.languages,
+            title: t.translateStorageEmpty,
+            message: t.translateStorageEmptyHint,
+          ),
+        ),
+      for (final chapters in comics.values) ...[
+        padded(
+          ListGroup(
+            children: [
+              _ComicRow(chapters),
+              for (final c in chapters)
+                ListRow(
+                  title: AppText.chapterName(c.chapter.chapterNumber),
+                  subtitle: t.translateStoragePages(
+                    c.pages,
+                    formatBytes(c.bytes),
+                  ),
+                  trailing: const _TrashIcon(),
+                  showChevron: false,
+                  onTap: () => _delete(
+                    icon: LucideIcons300.trash2,
+                    title: t.translateStorageRemove,
+                    message:
+                        '${c.chapter.comicTitle} · '
+                        '${AppText.chapterName(c.chapter.chapterNumber)}\n'
+                        '${t.translateStorageRemoveConfirm}',
+                    delete: () => _storage.removeChapter(c.chapter),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: DotSpace.s3),
+      ],
+    ];
+  }
+}
+
+/// A comic's heading in its group: cover, title, its chapters and bytes.
+class _ComicRow extends StatelessWidget {
+  const _ComicRow(this.chapters);
+
+  final List<StoredChapter> chapters;
+
+  @override
+  Widget build(BuildContext context) {
+    final comic = chapters.first.chapter;
+    final bytes = chapters.fold(0, (sum, c) => sum + c.bytes);
+    return ListRow(
+      leading: SizedBox(
+        width: 32,
+        height: 48,
+        child: ComicCover(
+          imageUrl: comic.cover,
+          radius: DotRadius.s,
+          aspectRatio: null,
+        ),
+      ),
+      title: comic.comicTitle,
+      subtitle: AppText.t.translateStorageComic(
+        chapters.length,
+        formatBytes(bytes),
+      ),
+      showChevron: false,
+    );
+  }
+}
+
+class _TrashIcon extends StatelessWidget {
+  const _TrashIcon();
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    LucideIcons300.trash2,
+    size: DotSize.icon,
+    color: Dotline.of(context).inkMuted,
+  );
+}
+
+/// Asks before deleting: pops `true` to delete.
+class _ConfirmSheet extends StatelessWidget {
+  const _ConfirmSheet({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ActionSheetHeader(icon: icon, title: title),
+      const SizedBox(height: DotSpace.s4),
+      Text(
+        message,
+        style: DotlineText.body.copyWith(color: Dotline.of(context).inkMuted),
+      ),
+      const SizedBox(height: DotSpace.s5),
+      DotButton.destructive(
+        label: AppText.t.delete,
+        onTap: () => Navigator.of(context).pop(true),
+      ),
+      const SizedBox(height: DotSpace.s3),
+      DotButton.outline(
+        label: AppText.t.cancel,
+        onTap: () => Navigator.of(context).pop(false),
+      ),
+    ],
+  );
+}

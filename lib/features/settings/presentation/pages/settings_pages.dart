@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yoru/core/constants/texts.dart';
+import 'package:yoru/core/di/injection.dart';
 import 'package:yoru/core/network/image_cache.dart';
 import 'package:yoru/core/presentation/widgets/dotline/dotline.dart';
 import 'package:yoru/core/theme/dotline_tokens.dart';
@@ -20,6 +21,8 @@ import 'package:yoru/features/settings/presentation/widgets/dns_sheet.dart';
 import 'package:yoru/features/settings/presentation/widgets/language_sheet.dart';
 import 'package:yoru/features/source/presentation/bloc/sources_cubit.dart';
 import 'package:yoru/features/source/presentation/pages/extensions_screen.dart';
+import 'package:yoru/features/translate/domain/usecases/manage_translation_storage.dart';
+import 'package:yoru/features/translate/presentation/pages/translation_storage_screen.dart';
 
 /// A settings group from More on its own screen: [title] in the top bar
 /// and [child] (its rows) below.
@@ -134,6 +137,9 @@ class LibrarySettings extends StatefulWidget {
 class _LibrarySettingsState extends State<LibrarySettings> {
   int _cacheBytes = 0;
 
+  /// Stored translations and OCR models.
+  int _translationBytes = 0;
+
   @override
   void initState() {
     super.initState();
@@ -141,8 +147,18 @@ class _LibrarySettingsState extends State<LibrarySettings> {
   }
 
   Future<void> _loadCacheSize() async {
-    final bytes = await comicImageCache.store.getCacheSize();
-    if (mounted) setState(() => _cacheBytes = bytes);
+    final storage = getIt<ManageTranslationStorage>();
+    final (bytes, translations, models) = await (
+      comicImageCache.store.getCacheSize(),
+      storage.translationsSize(),
+      storage.ocrModelsSize(),
+    ).wait;
+    if (mounted) {
+      setState(() {
+        _cacheBytes = bytes;
+        _translationBytes = translations + models;
+      });
+    }
   }
 
   Future<void> _clearCache(BuildContext context) async {
@@ -187,6 +203,17 @@ class _LibrarySettingsState extends State<LibrarySettings> {
         value: downloadedBytes == 0 ? null : formatBytes(downloadedBytes),
         showChevron: true,
         onTap: () => DownloadsScreen.open(context),
+      ),
+      ListRow(
+        icon: LucideIcons300.languages,
+        title: AppText.t.translateStorage,
+        subtitle: AppText.t.translateStorageDescription,
+        value: _translationBytes == 0 ? null : formatBytes(_translationBytes),
+        showChevron: true,
+        onTap: () async {
+          await TranslationStorageScreen.open(context);
+          await _loadCacheSize();
+        },
       ),
       ListRow(
         icon: LucideIcons300.trash2,

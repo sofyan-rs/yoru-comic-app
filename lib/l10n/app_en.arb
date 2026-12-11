@@ -717,5 +717,41 @@
   "sourcesMenuDescription": "Extensions, source migration, DNS over HTTPS",
   "libraryMenuDescription": "Import comics, categories, downloads, cache",
   "backupMenuDescription": "Back up, restore, import from other apps",
-  "appearanceMenuDescription": "Theme, language, animation and sound"
+  "appearanceMenuDescription": "Theme, language, animation and sound",
+  "translateStorage": "Translations",
+  "translateStorageDescription": "Translated chapters and OCR models",
+  "translateStorageChapters": "Translated chapters",
+  "translateStorageEmpty": "No translated chapters yet",
+  "translateStorageEmptyHint": "Chapters you translate in the reader show up here.",
+  "translateStorageSize": "Storage",
+  "translateStoragePages": "{pages} pages · {size}",
+  "@translateStoragePages": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "translateStorageComic": "{chapters} chapters · {size}",
+  "@translateStorageComic": {
+    "placeholders": {
+      "chapters": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "translateStorageClearAll": "Delete all",
+  "translateStorageClearAllConfirm": "Delete every stored translation? Pages are translated again when you read them with translation on.",
+  "translateStorageRemove": "Delete translation",
+  "translateStorageRemoveConfirm": "Its pages are translated again when you read them with translation on.",
+  "translateOcrModels": "OCR models",
+  "translateOcrModelsHint": "Downloaded again when needed",
+  "translateOcrModelsDeleteConfirm": "They're downloaded again the next time a page is translated.",
+  "translateStorageDeleted": "Deleted"
 }

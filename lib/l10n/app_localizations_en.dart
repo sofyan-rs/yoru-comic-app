@@ -1898,4 +1898,61 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get appearanceMenuDescription =>
       'Theme, language, animation and sound';
+
+  @override
+  String get translateStorage => 'Translations';
+
+  @override
+  String get translateStorageDescription =>
+      'Translated chapters and OCR models';
+
+  @override
+  String get translateStorageChapters => 'Translated chapters';
+
+  @override
+  String get translateStorageEmpty => 'No translated chapters yet';
+
+  @override
+  String get translateStorageEmptyHint =>
+      'Chapters you translate in the reader show up here.';
+
+  @override
+  String get translateStorageSize => 'Storage';
+
+  @override
+  String translateStoragePages(int pages, String size) {
+    return '$pages pages · $size';
+  }
+
+  @override
+  String translateStorageComic(int chapters, String size) {
+    return '$chapters chapters · $size';
+  }
+
+  @override
+  String get translateStorageClearAll => 'Delete all';
+
+  @override
+  String get translateStorageClearAllConfirm =>
+      'Delete every stored translation? Pages are translated again when you read them with translation on.';
+
+  @override
+  String get translateStorageRemove => 'Delete translation';
+
+  @override
+  String get translateStorageRemoveConfirm =>
+      'Its pages are translated again when you read them with translation on.';
+
+  @override
+  String get translateOcrModels => 'OCR models';
+
+  @override
+  String get translateOcrModelsHint => 'Downloaded again when needed';
+
+  @override
+  String get translateOcrModelsDeleteConfirm =>
+      'They\'re downloaded again the next time a page is translated.';
+
+  @override
+  String get translateStorageDeleted => 'Deleted';
 }

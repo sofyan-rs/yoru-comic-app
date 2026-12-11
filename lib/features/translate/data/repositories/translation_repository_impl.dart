@@ -70,11 +70,13 @@ class TranslationRepositoryImpl implements TranslationRepository {
 
   @override
   Future<PageTranslation?> cached(String pageId, TranslatorConfig config) =>
-      _cache.get(_key(pageId, config));
+      _cache.get(pageId, _key(pageId, config));
 
   @override
   Future<void> forget(Iterable<String> pageIds, TranslatorConfig config) =>
-      Future.wait([for (final id in pageIds) _cache.remove(_key(id, config))]);
+      Future.wait([
+        for (final id in pageIds) _cache.remove(id, _key(id, config)),
+      ]);
 
   @override
   Future<Either<Failure, PageTranslation>> translate({
@@ -141,7 +143,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
   ) async {
     final todo = <_Pending>[];
     for (final p in pages) {
-      if (await _cache.get(p.key) case final stored?) {
+      if (await _cache.get(p.page.pageId, p.key) case final stored?) {
         p.done.complete(right(stored));
       } else {
         todo.add(p);
@@ -205,7 +207,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
         continue;
       }
       final empty = PageTranslation(aspect: p.source.aspect, blocks: const []);
-      await _cache.put(p.pending.key, empty);
+      await _cache.put(p.pending.page.pageId, p.pending.key, empty);
       if (!p.pending.done.isCompleted) p.pending.done.complete(right(empty));
     }
     if (withText.isEmpty) return;
@@ -227,7 +229,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
         translations.sublist(at, at + n),
       );
       at += n;
-      await _cache.put(p.pending.key, translation);
+      await _cache.put(p.pending.page.pageId, p.pending.key, translation);
       if (!p.pending.done.isCompleted) {
         p.pending.done.complete(right(translation));
       }
@@ -293,7 +295,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
     for (final (i, page) in pages.indexed) {
       final pending = mine[page.pageId];
       if (pending == null) continue;
-      if (await _cache.get(pending.key) case final stored?) {
+      if (await _cache.get(page.pageId, pending.key) case final stored?) {
         pending.done.complete(right(stored));
       } else {
         todo.add(i);
@@ -473,7 +475,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
     String? previousPageId,
     Future<Uint8List> Function()? readPrevious,
   ) async {
-    if (await _cache.get(key) case final stored?) return right(stored);
+    if (await _cache.get(pageId, key) case final stored?) return right(stored);
     final local = config.mlKit || _isLocal(config.baseUrl);
     return runRemote(_networkInfo, offline: local, () async {
       final watch = Stopwatch()..start();
@@ -488,7 +490,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
       // Nothing to translate: no request, no waiting for the page before.
       if (source.blocks.isEmpty) {
         final empty = PageTranslation(aspect: source.aspect, blocks: const []);
-        await _cache.put(key, empty);
+        await _cache.put(pageId, key, empty);
         return empty;
       }
       final context = await _context(previousPageId, config);
@@ -503,7 +505,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
         'translated in ${watch.elapsedMilliseconds - read} ms',
       );
       final translation = _translated(source, translations);
-      await _cache.put(key, translation);
+      await _cache.put(pageId, key, translation);
       return translation;
     });
   }
@@ -526,7 +528,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
         '$_ocrVersion|$pageId|${script.name}'
         '${reader == OcrModel.standard ? '' : '|${reader.name}'}'
         '${readPrevious == null ? '' : '|j'}';
-    if (await _cache.get(key) case final stored?) return stored;
+    if (await _cache.get(pageId, key) case final stored?) return stored;
     Uint8List? above;
     if (readPrevious != null) {
       try {
@@ -573,7 +575,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
             ),
       ],
     );
-    await _cache.put(key, source);
+    await _cache.put(pageId, key, source);
     return source;
   }
 
@@ -591,7 +593,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
           .timeout(const Duration(seconds: 60))
           .then((_) {}, onError: (Object _) {});
     }
-    final previous = await _cache.get(key);
+    final previous = await _cache.get(previousPageId, key);
     if (previous == null) return const [];
     final lines = previous.blocks.map((b) => b.text).toList();
     return [

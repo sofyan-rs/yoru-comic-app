@@ -187,12 +187,18 @@ import 'package:yoru/features/translate/data/repositories/glossary_repository_im
     as _i1056;
 import 'package:yoru/features/translate/data/repositories/translation_repository_impl.dart'
     as _i1064;
+import 'package:yoru/features/translate/data/repositories/translation_storage_repository_impl.dart'
+    as _i1048;
 import 'package:yoru/features/translate/domain/repositories/glossary_repository.dart'
     as _i189;
 import 'package:yoru/features/translate/domain/repositories/translation_repository.dart'
     as _i509;
+import 'package:yoru/features/translate/domain/repositories/translation_storage_repository.dart'
+    as _i223;
 import 'package:yoru/features/translate/domain/usecases/manage_glossary.dart'
     as _i539;
+import 'package:yoru/features/translate/domain/usecases/manage_translation_storage.dart'
+    as _i674;
 import 'package:yoru/features/translate/domain/usecases/translate_page.dart'
     as _i296;
 import 'package:yoru/features/update/data/datasources/app_installer.dart'
@@ -277,6 +283,11 @@ extension GetItInjectableX on _i174.GetIt {
     await gh.factoryAsync<_i738.Box<String>>(
       () => storageModule.downloadComicsBox,
       instanceName: 'download_comics',
+      preResolve: true,
+    );
+    await gh.factoryAsync<_i738.Box<String>>(
+      () => storageModule.translatedChaptersBox,
+      instanceName: 'translated_chapters',
       preResolve: true,
     );
     gh.lazySingleton<_i547.ExtensionBridge>(
@@ -430,6 +441,13 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i669.SourceRegistry>(
       () => registerModule.sources(gh<_i669.ExtensionManager>()),
     );
+    gh.lazySingleton<_i223.TranslationStorageRepository>(
+      () => _i1048.TranslationStorageRepositoryImpl(
+        gh<_i738.Box<String>>(instanceName: 'translated_chapters'),
+        gh<_i701.TranslationCache>(),
+        gh<_i686.OcrModels>(),
+      ),
+    );
     gh.lazySingleton<_i1050.LibraryJournal>(
       () => _i1050.LibraryJournal(
         gh<_i738.Box<String>>(instanceName: 'library_deletions'),
@@ -463,6 +481,11 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i299.BookmarkRepositoryImpl(
         gh<_i308.BookmarkLocalDataSource>(),
         gh<_i1050.LibraryJournal>(),
+      ),
+    );
+    gh.factory<_i674.ManageTranslationStorage>(
+      () => _i674.ManageTranslationStorage(
+        gh<_i223.TranslationStorageRepository>(),
       ),
     );
     gh.lazySingleton<_i136.CategoryRepository>(

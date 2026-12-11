@@ -22,7 +22,9 @@ import 'package:yoru/features/reader/presentation/reader_wakelock.dart';
 import 'package:yoru/features/reader/presentation/widgets/chapter_end.dart';
 import 'package:yoru/features/reader/presentation/widgets/chapter_image.dart';
 import 'package:yoru/features/reader/presentation/widgets/reader_settings_sheet.dart';
+import 'package:yoru/features/translate/domain/entities/translated_chapter.dart';
 import 'package:yoru/features/translate/domain/entities/translator_config.dart';
+import 'package:yoru/features/translate/domain/usecases/manage_translation_storage.dart';
 import 'package:yoru/features/translate/presentation/reader_translation.dart';
 import 'package:yoru/features/translate/presentation/pages/glossary_screen.dart';
 import 'package:yoru/features/translate/presentation/pages/translate_settings_screen.dart';
@@ -672,6 +674,7 @@ class _ReadChapterViewState extends State<_ReadChapterView>
   void _translateAhead(_Segment segment, int page) {
     final config = _translator(_settings.state);
     if (config == null) return;
+    _recordTranslated(segment);
     if (_byChapter(config)) {
       unawaited(_translateChapter(segment, page));
       return;
@@ -682,6 +685,28 @@ class _ReadChapterViewState extends State<_ReadChapterView>
       isFile: segment.content.isOffline,
       headers: segment.content.imageHeaders,
       config: config,
+    );
+  }
+
+  /// Chapters (slugs) noted in the list of translated chapters.
+  final _recorded = <String>{};
+
+  /// Notes [segment] in the list of translated chapters (Library ›
+  /// Translations), once a reader.
+  void _recordTranslated(_Segment segment) {
+    if (segment.images.isEmpty || !_recorded.add(segment.slug)) return;
+    unawaited(
+      getIt<ManageTranslationStorage>().record(
+        TranslatedChapter(
+          comic: widget.comicSlug,
+          comicTitle: widget.comicDetails.title,
+          cover: widget.comicDetails.coverImg,
+          chapter: segment.slug,
+          chapterNumber: segment.content.chapterNumber,
+          pages: segment.images,
+          at: DateTime.now(),
+        ),
+      ),
     );
   }
 

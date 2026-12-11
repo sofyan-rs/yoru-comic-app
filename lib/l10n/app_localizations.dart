@@ -3535,6 +3535,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Theme, language, animation and sound'**
   String get appearanceMenuDescription;
+
+  /// No description provided for @translateStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Translations'**
+  String get translateStorage;
+
+  /// No description provided for @translateStorageDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Translated chapters and OCR models'**
+  String get translateStorageDescription;
+
+  /// No description provided for @translateStorageChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Translated chapters'**
+  String get translateStorageChapters;
+
+  /// No description provided for @translateStorageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No translated chapters yet'**
+  String get translateStorageEmpty;
+
+  /// No description provided for @translateStorageEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapters you translate in the reader show up here.'**
+  String get translateStorageEmptyHint;
+
+  /// No description provided for @translateStorageSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get translateStorageSize;
+
+  /// No description provided for @translateStoragePages.
+  ///
+  /// In en, this message translates to:
+  /// **'{pages} pages · {size}'**
+  String translateStoragePages(int pages, String size);
+
+  /// No description provided for @translateStorageComic.
+  ///
+  /// In en, this message translates to:
+  /// **'{chapters} chapters · {size}'**
+  String translateStorageComic(int chapters, String size);
+
+  /// No description provided for @translateStorageClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get translateStorageClearAll;
+
+  /// No description provided for @translateStorageClearAllConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete every stored translation? Pages are translated again when you read them with translation on.'**
+  String get translateStorageClearAllConfirm;
+
+  /// No description provided for @translateStorageRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete translation'**
+  String get translateStorageRemove;
+
+  /// No description provided for @translateStorageRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Its pages are translated again when you read them with translation on.'**
+  String get translateStorageRemoveConfirm;
+
+  /// No description provided for @translateOcrModels.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR models'**
+  String get translateOcrModels;
+
+  /// No description provided for @translateOcrModelsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded again when needed'**
+  String get translateOcrModelsHint;
+
+  /// No description provided for @translateOcrModelsDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'They\'re downloaded again the next time a page is translated.'**
+  String get translateOcrModelsDeleteConfirm;
+
+  /// No description provided for @translateStorageDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get translateStorageDeleted;
 }
 
 class _AppLocalizationsDelegate

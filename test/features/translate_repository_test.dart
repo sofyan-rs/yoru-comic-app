@@ -124,14 +124,29 @@ class _Cache implements TranslationCache {
   final _store = <String, PageTranslation>{};
 
   @override
-  Future<PageTranslation?> get(String key) async => _store[key];
+  Future<PageTranslation?> get(String page, String key) async => _store[key];
 
   @override
-  Future<void> put(String key, PageTranslation translation) async =>
-      _store[key] = translation;
+  Future<void> put(
+    String page,
+    String key,
+    PageTranslation translation,
+  ) async => _store[key] = translation;
 
   @override
-  Future<void> remove(String key) async => _store.remove(key);
+  Future<void> remove(String page, String key) async => _store.remove(key);
+
+  @override
+  Future<int> pageBytes(String page) async => 0;
+
+  @override
+  Future<void> removePage(String page) async {}
+
+  @override
+  Future<int> size() async => 0;
+
+  @override
+  Future<void> clear() async => _store.clear();
 }
 
 void main() {

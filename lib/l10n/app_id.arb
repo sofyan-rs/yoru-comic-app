@@ -572,5 +572,21 @@
   "sourcesMenuDescription": "Ekstensi, pindah sumber, DNS over HTTPS",
   "libraryMenuDescription": "Impor komik, kategori, unduhan, cache",
   "backupMenuDescription": "Cadangkan, pulihkan, impor dari aplikasi lain",
-  "appearanceMenuDescription": "Tema, bahasa, animasi dan suara"
+  "appearanceMenuDescription": "Tema, bahasa, animasi dan suara",
+  "translateStorage": "Terjemahan",
+  "translateStorageDescription": "Chapter terjemahan dan model OCR",
+  "translateStorageChapters": "Chapter diterjemahkan",
+  "translateStorageEmpty": "Belum ada chapter yang diterjemahkan",
+  "translateStorageEmptyHint": "Chapter yang kamu terjemahkan di reader muncul di sini.",
+  "translateStorageSize": "Penyimpanan",
+  "translateStoragePages": "{pages} halaman · {size}",
+  "translateStorageComic": "{chapters} chapter · {size}",
+  "translateStorageClearAll": "Hapus semua",
+  "translateStorageClearAllConfirm": "Hapus semua terjemahan tersimpan? Halaman diterjemahkan ulang saat dibaca dengan terjemahan aktif.",
+  "translateStorageRemove": "Hapus terjemahan",
+  "translateStorageRemoveConfirm": "Halamannya diterjemahkan ulang saat dibaca dengan terjemahan aktif.",
+  "translateOcrModels": "Model OCR",
+  "translateOcrModelsHint": "Diunduh lagi saat dibutuhkan",
+  "translateOcrModelsDeleteConfirm": "Model diunduh lagi saat halaman berikutnya diterjemahkan.",
+  "translateStorageDeleted": "Dihapus"
 }
