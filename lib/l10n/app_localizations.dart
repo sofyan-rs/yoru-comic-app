@@ -3497,7 +3497,7 @@ abstract class AppLocalizations {
   /// No description provided for @libraryMenuDescription.
   ///
   /// In en, this message translates to:
-  /// **'Import comics, categories, downloads, cache'**
+  /// **'Import comics, categories, backup, cache'**
   String get libraryMenuDescription;
 
   /// No description provided for @backupMenuDescription.
@@ -3661,6 +3661,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Large'**
   String get translateTextLarge;
+
+  /// No description provided for @collection.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection'**
+  String get collection;
+
+  /// No description provided for @comics.
+  ///
+  /// In en, this message translates to:
+  /// **'Comics'**
+  String get comics;
+
+  /// No description provided for @storage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get storage;
+
+  /// No description provided for @translateSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up translation'**
+  String get translateSetUp;
+
+  /// No description provided for @translateSetUpHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a server and model, or ML Kit, to translate pages.'**
+  String get translateSetUpHint;
+
+  /// No description provided for @translateSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation settings'**
+  String get translateSettings;
 }
 
 class _AppLocalizationsDelegate

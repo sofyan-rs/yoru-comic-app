@@ -1850,7 +1850,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Ekstensi, pindah sumber, DNS over HTTPS';
 
   @override
-  String get libraryMenuDescription => 'Impor komik, kategori, unduhan, cache';
+  String get libraryMenuDescription => 'Impor komik, kategori, cadangan, cache';
 
   @override
   String get backupMenuDescription =>
@@ -1949,4 +1949,23 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get translateTextLarge => 'Besar';
+
+  @override
+  String get collection => 'Koleksi';
+
+  @override
+  String get comics => 'Komik';
+
+  @override
+  String get storage => 'Penyimpanan';
+
+  @override
+  String get translateSetUp => 'Atur terjemahan';
+
+  @override
+  String get translateSetUpHint =>
+      'Pilih server dan model, atau ML Kit, untuk menerjemahkan halaman.';
+
+  @override
+  String get translateSettings => 'Setting terjemahan';
 }

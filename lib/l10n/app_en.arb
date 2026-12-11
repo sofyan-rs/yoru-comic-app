@@ -711,7 +711,7 @@
   "coverAnimationDescription": "The cover flies into a comic's details when you open it",
   "settings": "Settings",
   "sourcesMenuDescription": "Extensions, source migration, DNS over HTTPS",
-  "libraryMenuDescription": "Import comics, categories, downloads, cache",
+  "libraryMenuDescription": "Import comics, categories, backup, cache",
   "backupMenuDescription": "Back up, restore, import from other apps",
   "appearanceMenuDescription": "Theme, language, animation and sound",
   "translateStorage": "Translations",
@@ -795,5 +795,11 @@
   "translateTextSize": "Text size",
   "translateTextSmall": "Small",
   "translateTextNormal": "Normal",
-  "translateTextLarge": "Large"
+  "translateTextLarge": "Large",
+  "collection": "Collection",
+  "comics": "Comics",
+  "storage": "Storage",
+  "translateSetUp": "Set up translation",
+  "translateSetUpHint": "Choose a server and model, or ML Kit, to translate pages.",
+  "translateSettings": "Translation settings"
 }

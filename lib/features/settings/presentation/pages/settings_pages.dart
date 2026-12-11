@@ -2,15 +2,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:yoru/core/constants/texts.dart';
-import 'package:yoru/core/di/injection.dart';
 import 'package:yoru/core/network/image_cache.dart';
 import 'package:yoru/core/presentation/widgets/dotline/dotline.dart';
 import 'package:yoru/core/theme/dotline_tokens.dart';
 import 'package:yoru/core/utils/utils.dart';
 import 'package:yoru/features/backup/presentation/bloc/backup_cubit.dart';
 import 'package:yoru/features/category/presentation/pages/categories_screen.dart';
-import 'package:yoru/features/download/presentation/bloc/download_cubit.dart';
-import 'package:yoru/features/download/presentation/pages/downloads_screen.dart';
 import 'package:yoru/features/local/presentation/local_import.dart';
 import 'package:yoru/features/migration/presentation/pages/import_screen.dart';
 import 'package:yoru/features/migration/presentation/pages/source_migration_screen.dart';
@@ -21,8 +18,6 @@ import 'package:yoru/features/settings/presentation/widgets/dns_sheet.dart';
 import 'package:yoru/features/settings/presentation/widgets/language_sheet.dart';
 import 'package:yoru/features/source/presentation/bloc/sources_cubit.dart';
 import 'package:yoru/features/source/presentation/pages/extensions_screen.dart';
-import 'package:yoru/features/translate/domain/usecases/manage_translation_storage.dart';
-import 'package:yoru/features/translate/presentation/pages/translation_storage_screen.dart';
 
 /// A settings group from More on its own screen: [title] in the top bar
 /// and [child] (its rows) below.
@@ -137,9 +132,6 @@ class LibrarySettings extends StatefulWidget {
 class _LibrarySettingsState extends State<LibrarySettings> {
   int _cacheBytes = 0;
 
-  /// Stored translations and OCR models.
-  int _translationBytes = 0;
-
   @override
   void initState() {
     super.initState();
@@ -147,18 +139,8 @@ class _LibrarySettingsState extends State<LibrarySettings> {
   }
 
   Future<void> _loadCacheSize() async {
-    final storage = getIt<ManageTranslationStorage>();
-    final (bytes, translations, models) = await (
-      comicImageCache.store.getCacheSize(),
-      storage.translationsSize(),
-      storage.ocrModelsSize(),
-    ).wait;
-    if (mounted) {
-      setState(() {
-        _cacheBytes = bytes;
-        _translationBytes = translations + models;
-      });
-    }
+    final bytes = await comicImageCache.store.getCacheSize();
+    if (mounted) setState(() => _cacheBytes = bytes);
   }
 
   Future<void> _clearCache(BuildContext context) async {
@@ -176,85 +158,66 @@ class _LibrarySettingsState extends State<LibrarySettings> {
 
   @override
   Widget build(BuildContext context) {
-    final downloadedBytes = context.select<DownloadCubit, int>(
-      (d) => d.state.totalBytes,
-    );
-    return _Group([
-      ListRow(
-        icon: LucideIcons300.folderInput,
-        title: AppText.t.importComics,
-        subtitle: canImportFolders
-            ? AppText.t.importComicsDescription
-            : AppText.t.importComicsDescriptionFiles,
-        showChevron: true,
-        onTap: () => importLocalComics(context),
-      ),
-      ListRow(
-        icon: LucideIcons300.folder,
-        title: AppText.t.categories,
-        subtitle: AppText.t.groupByCategoryDescription,
-        showChevron: true,
-        onTap: () => CategoriesScreen.open(context),
-      ),
-      ListRow(
-        icon: LucideIcons300.download,
-        title: AppText.t.downloads,
-        subtitle: AppText.t.downloadsDescription,
-        value: downloadedBytes == 0 ? null : formatBytes(downloadedBytes),
-        showChevron: true,
-        onTap: () => DownloadsScreen.open(context),
-      ),
-      ListRow(
-        icon: LucideIcons300.languages,
-        title: AppText.t.translateStorage,
-        subtitle: AppText.t.translateStorageDescription,
-        value: _translationBytes == 0 ? null : formatBytes(_translationBytes),
-        showChevron: true,
-        onTap: () async {
-          await TranslationStorageScreen.open(context);
-          await _loadCacheSize();
-        },
-      ),
-      ListRow(
-        icon: LucideIcons300.trash2,
-        title: AppText.t.clearCache,
-        subtitle: AppText.t.clearCacheDescription,
-        value: _cacheBytes == 0 ? null : formatBytes(_cacheBytes),
-        showChevron: false,
-        onTap: () => _clearCache(context),
-      ),
-    ]);
-  }
-}
-
-/// Backup: to a file, from a file, from other apps.
-class BackupSettings extends StatelessWidget {
-  const BackupSettings({super.key});
-
-  @override
-  Widget build(BuildContext context) {
     final busy = context.watch<BackupCubit>().state is BackupBusy;
-    return _Group([
-      ListRow(
-        icon: LucideIcons300.database,
-        title: AppText.t.backupData,
-        subtitle: AppText.t.backupDataDescription,
-        onTap: busy ? null : () => context.read<BackupCubit>().backup(),
-      ),
-      ListRow(
-        icon: LucideIcons300.rotateCcw,
-        title: AppText.t.restoreData,
-        subtitle: AppText.t.restoreDataDescription,
-        onTap: busy ? null : () => context.read<BackupCubit>().restore(),
-      ),
-      ListRow(
-        icon: LucideIcons300.archiveRestore,
-        title: AppText.t.importFromApps,
-        subtitle: AppText.t.importFromAppsDescription,
-        showChevron: true,
-        onTap: () => ImportScreen.open(context),
-      ),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(label: AppText.t.comics),
+        _Group([
+          ListRow(
+            icon: LucideIcons300.folderInput,
+            title: AppText.t.importComics,
+            subtitle: canImportFolders
+                ? AppText.t.importComicsDescription
+                : AppText.t.importComicsDescriptionFiles,
+            showChevron: true,
+            onTap: () => importLocalComics(context),
+          ),
+          ListRow(
+            icon: LucideIcons300.folder,
+            title: AppText.t.categories,
+            subtitle: AppText.t.groupByCategoryDescription,
+            showChevron: true,
+            onTap: () => CategoriesScreen.open(context),
+          ),
+        ]),
+        const SizedBox(height: DotSpace.s3),
+        SectionLabel(label: AppText.t.backup),
+        _Group([
+          ListRow(
+            icon: LucideIcons300.database,
+            title: AppText.t.backupData,
+            subtitle: AppText.t.backupDataDescription,
+            onTap: busy ? null : () => context.read<BackupCubit>().backup(),
+          ),
+          ListRow(
+            icon: LucideIcons300.rotateCcw,
+            title: AppText.t.restoreData,
+            subtitle: AppText.t.restoreDataDescription,
+            onTap: busy ? null : () => context.read<BackupCubit>().restore(),
+          ),
+          ListRow(
+            icon: LucideIcons300.archiveRestore,
+            title: AppText.t.importFromApps,
+            subtitle: AppText.t.importFromAppsDescription,
+            showChevron: true,
+            onTap: () => ImportScreen.open(context),
+          ),
+        ]),
+        const SizedBox(height: DotSpace.s3),
+        SectionLabel(label: AppText.t.storage),
+        _Group([
+          ListRow(
+            icon: LucideIcons300.trash2,
+            title: AppText.t.clearCache,
+            subtitle: AppText.t.clearCacheDescription,
+            value: _cacheBytes == 0 ? null : formatBytes(_cacheBytes),
+            showChevron: false,
+            onTap: () => _clearCache(context),
+          ),
+        ]),
+      ],
+    );
   }
 }
 

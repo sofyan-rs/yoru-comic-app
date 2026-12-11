@@ -15,10 +15,12 @@ import 'package:yoru/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:yoru/features/translate/domain/entities/translated_chapter.dart';
 import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 import 'package:yoru/features/translate/domain/usecases/manage_translation_storage.dart';
+import 'package:yoru/features/translate/presentation/pages/translate_settings_screen.dart';
 import 'package:yoru/features/translate/presentation/reader_translation.dart';
 
-/// What translating keeps on the device: the chapters translated, by
-/// comic, each with its pages and bytes, deleted one at a time or all
+/// More › Translations: what translating keeps on the device, the
+/// translation settings in the top bar (and a way in to set it up when it
+/// is not yet): the chapters translated, by comic, each with its pages and bytes, deleted one at a time or all
 /// together; and the OCR models.
 class TranslationStorageScreen extends StatefulWidget {
   const TranslationStorageScreen({super.key});
@@ -101,6 +103,12 @@ class _TranslationStorageScreenState extends State<TranslationStorageScreen> {
     );
   }
 
+  /// The translation settings (server, model, language, lettering).
+  Future<void> _openSettings() async {
+    await TranslateSettingsScreen.open(context);
+    if (mounted) setState(() {});
+  }
+
   /// Runs [delete] once the reader agrees, then measures again.
   Future<void> _delete({
     required IconData icon,
@@ -124,7 +132,16 @@ class _TranslationStorageScreenState extends State<TranslationStorageScreen> {
     body: SafeArea(
       child: Column(
         children: [
-          DotTopBar(title: AppText.t.translateStorage),
+          DotTopBar(
+            title: AppText.t.translateStorage,
+            actions: [
+              RoundIconButton(
+                icon: LucideIcons300.settings,
+                semanticLabel: AppText.t.translateSettings,
+                onTap: _openSettings,
+              ),
+            ],
+          ),
           Expanded(
             child: FutureBuilder<_Usage>(
               future: _usage,
@@ -163,7 +180,27 @@ class _TranslationStorageScreenState extends State<TranslationStorageScreen> {
       child: child,
     );
 
+    final configured =
+        TranslatorConfig.configured(context.read<SettingsCubit>().state) !=
+        null;
     return [
+      // Not set up yet: the way in, besides the top bar's button.
+      if (!configured) ...[
+        padded(
+          ListGroup(
+            children: [
+              ListRow(
+                icon: LucideIcons300.settings,
+                title: AppText.t.translateSetUp,
+                subtitle: AppText.t.translateSetUpHint,
+                showChevron: true,
+                onTap: _openSettings,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: DotSpace.s3),
+      ],
       padded(
         Row(
           children: [

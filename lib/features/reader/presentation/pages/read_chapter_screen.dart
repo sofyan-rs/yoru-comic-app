@@ -697,7 +697,7 @@ class _ReadChapterViewState extends State<_ReadChapterView>
   final _recorded = <String>{};
 
   /// Notes [segment], translated into [language], in the list of
-  /// translated chapters (Library › Translations), once a reader.
+  /// translated chapters (More › Translations), once a reader.
   void _recordTranslated(_Segment segment, String language) {
     if (segment.images.isEmpty || !_recorded.add('${segment.slug}|$language')) {
       return;

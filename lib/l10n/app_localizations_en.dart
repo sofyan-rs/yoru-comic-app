@@ -1876,7 +1876,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryMenuDescription =>
-      'Import comics, categories, downloads, cache';
+      'Import comics, categories, backup, cache';
 
   @override
   String get backupMenuDescription =>
@@ -1977,4 +1977,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get translateTextLarge => 'Large';
+
+  @override
+  String get collection => 'Collection';
+
+  @override
+  String get comics => 'Comics';
+
+  @override
+  String get storage => 'Storage';
+
+  @override
+  String get translateSetUp => 'Set up translation';
+
+  @override
+  String get translateSetUpHint =>
+      'Choose a server and model, or ML Kit, to translate pages.';
+
+  @override
+  String get translateSettings => 'Translation settings';
 }

@@ -566,7 +566,7 @@
   "coverAnimationDescription": "Sampul terbang ke halaman detail saat komik dibuka",
   "settings": "Pengaturan",
   "sourcesMenuDescription": "Ekstensi, pindah sumber, DNS over HTTPS",
-  "libraryMenuDescription": "Impor komik, kategori, unduhan, cache",
+  "libraryMenuDescription": "Impor komik, kategori, cadangan, cache",
   "backupMenuDescription": "Cadangkan, pulihkan, impor dari aplikasi lain",
   "appearanceMenuDescription": "Tema, bahasa, animasi dan suara",
   "translateStorage": "Terjemahan",
@@ -593,5 +593,11 @@
   "translateTextSize": "Ukuran teks",
   "translateTextSmall": "Kecil",
   "translateTextNormal": "Normal",
-  "translateTextLarge": "Besar"
+  "translateTextLarge": "Besar",
+  "collection": "Koleksi",
+  "comics": "Komik",
+  "storage": "Penyimpanan",
+  "translateSetUp": "Atur terjemahan",
+  "translateSetUpHint": "Pilih server dan model, atau ML Kit, untuk menerjemahkan halaman.",
+  "translateSettings": "Setting terjemahan"
 }

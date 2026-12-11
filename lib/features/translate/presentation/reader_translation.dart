@@ -17,7 +17,7 @@ import 'package:yoru/features/translate/domain/usecases/translate_page.dart';
 final translatedComics = <String>{};
 
 /// Comics (by key) the reader translates into another language than the
-/// settings' (a chapter opened from Library › Translations in a language
+/// settings' (a chapter opened from More › Translations in a language
 /// it was stored in). Forgotten with [translatedComics].
 final translateLanguageFor = <String, String>{};
 
