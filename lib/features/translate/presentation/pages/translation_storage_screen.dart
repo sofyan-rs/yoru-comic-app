@@ -7,8 +7,12 @@ import 'package:yoru/core/theme/dotline_colors.dart';
 import 'package:yoru/core/theme/dotline_text.dart';
 import 'package:yoru/core/theme/dotline_tokens.dart';
 import 'package:yoru/core/utils/utils.dart';
+import 'package:yoru/features/comic_detail/domain/usecases/get_comic_details.dart';
+import 'package:yoru/features/comic_detail/presentation/pages/comic_details_screen.dart';
+import 'package:yoru/features/reader/presentation/pages/read_chapter_screen.dart';
 import 'package:yoru/features/translate/domain/entities/translated_chapter.dart';
 import 'package:yoru/features/translate/domain/usecases/manage_translation_storage.dart';
+import 'package:yoru/features/translate/presentation/reader_translation.dart';
 
 /// What translating keeps on the device: the chapters translated, by
 /// comic, each with its pages and bytes, deleted one at a time or all
@@ -39,6 +43,37 @@ class _TranslationStorageScreenState extends State<TranslationStorageScreen> {
       _storage.ocrModelsSize(),
     ).wait;
     return (chapters: chapters, translations: translations, models: models);
+  }
+
+  /// The chapter (key) whose comic is being loaded to read it.
+  String? _opening;
+
+  /// Reads [chapter] with translation on: its pages show their stored
+  /// translations at once. The comic's details are loaded first (the
+  /// reader needs its chapter list); offline, its stored copy.
+  Future<void> _read(TranslatedChapter chapter) async {
+    if (_opening != null) return;
+    setState(() => _opening = chapter.key);
+    final loaded = await getIt<GetComicDetails>()(chapter.comic);
+    if (!mounted) return;
+    setState(() => _opening = null);
+    loaded.fold(
+      (failure) => showSnackBar(context: context, message: failure.message),
+      (loaded) async {
+        translatedComics.add(chapter.comic);
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ReadChapterScreen(
+              slug: chapter.chapter,
+              comicSlug: chapter.comic,
+              comicDetails: loaded.details,
+              fromSeries: false,
+            ),
+          ),
+        );
+        if (mounted) setState(() => _usage = _load());
+      },
+    );
   }
 
   /// Runs [delete] once the reader agrees, then measures again.
@@ -135,14 +170,18 @@ class _TranslationStorageScreenState extends State<TranslationStorageScreen> {
                 title: t.translateOcrModels,
                 subtitle: t.translateOcrModelsHint,
                 value: formatBytes(usage.models),
-                trailing: const _TrashIcon(),
-                showChevron: false,
-                onTap: () => _delete(
-                  icon: LucideIcons300.scanText,
-                  title: t.translateOcrModels,
-                  message: t.translateOcrModelsDeleteConfirm,
-                  delete: _storage.deleteOcrModels,
+                trailing: RoundIconButton(
+                  icon: LucideIcons300.trash2,
+                  semanticLabel: t.translateOcrModels,
+                  iconSize: DotSize.iconSmall,
+                  onTap: () => _delete(
+                    icon: LucideIcons300.scanText,
+                    title: t.translateOcrModels,
+                    message: t.translateOcrModelsDeleteConfirm,
+                    delete: _storage.deleteOcrModels,
+                  ),
                 ),
+                showChevron: false,
               ),
             ],
           ),
@@ -182,17 +221,32 @@ class _TranslationStorageScreenState extends State<TranslationStorageScreen> {
                     c.pages,
                     formatBytes(c.bytes),
                   ),
-                  trailing: const _TrashIcon(),
+                  trailing: _opening == c.chapter.key
+                      ? const SizedBox.square(
+                          dimension: DotSize.touchTarget,
+                          child: Center(
+                            child: SizedBox.square(
+                              dimension: DotSize.iconSmall,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                        )
+                      : RoundIconButton(
+                          icon: LucideIcons300.trash2,
+                          semanticLabel: t.translateStorageRemove,
+                          iconSize: DotSize.iconSmall,
+                          onTap: () => _delete(
+                            icon: LucideIcons300.trash2,
+                            title: t.translateStorageRemove,
+                            message:
+                                '${c.chapter.comicTitle} · '
+                                '${AppText.chapterName(c.chapter.chapterNumber)}\n'
+                                '${t.translateStorageRemoveConfirm}',
+                            delete: () => _storage.removeChapter(c.chapter),
+                          ),
+                        ),
                   showChevron: false,
-                  onTap: () => _delete(
-                    icon: LucideIcons300.trash2,
-                    title: t.translateStorageRemove,
-                    message:
-                        '${c.chapter.comicTitle} · '
-                        '${AppText.chapterName(c.chapter.chapterNumber)}\n'
-                        '${t.translateStorageRemoveConfirm}',
-                    delete: () => _storage.removeChapter(c.chapter),
-                  ),
+                  onTap: () => _read(c.chapter),
                 ),
             ],
           ),
@@ -228,20 +282,15 @@ class _ComicRow extends StatelessWidget {
         chapters.length,
         formatBytes(bytes),
       ),
-      showChevron: false,
+      showChevron: true,
+      onTap: () => ComicDetailsScreen.open(
+        context,
+        slug: comic.comic,
+        title: comic.comicTitle,
+        cover: comic.cover,
+      ),
     );
   }
-}
-
-class _TrashIcon extends StatelessWidget {
-  const _TrashIcon();
-
-  @override
-  Widget build(BuildContext context) => Icon(
-    LucideIcons300.trash2,
-    size: DotSize.icon,
-    color: Dotline.of(context).inkMuted,
-  );
 }
 
 /// Asks before deleting: pops `true` to delete.
