@@ -111,7 +111,7 @@ class _FontSheet extends StatelessWidget {
           child: ListView(
             shrinkWrap: true,
             children: [
-              const SizedBox(height: DotSpace.s5),
+              const SizedBox(height: DotSpace.s2),
               SectionLabel(
                 label: AppText.t.translateFontBundled,
                 padding: EdgeInsets.zero,
@@ -128,7 +128,7 @@ class _FontSheet extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: DotSpace.s5),
+              const SizedBox(height: DotSpace.s2),
               SectionLabel(
                 label: AppText.t.translateFontImported,
                 padding: EdgeInsets.zero,
