@@ -1965,4 +1965,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String translateInto(String language) {
     return 'Translate into $language';
   }
+
+  @override
+  String get translateTextSize => 'Text size';
+
+  @override
+  String get translateTextSmall => 'Small';
+
+  @override
+  String get translateTextNormal => 'Normal';
+
+  @override
+  String get translateTextLarge => 'Large';
 }

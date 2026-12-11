@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yoru/core/assets/fonts.gen.dart';
 import 'package:yoru/features/settings/domain/entities/app_settings.dart';
 import 'package:google_mlkit_translation/google_mlkit_translation.dart';
 import 'package:yoru/features/translate/data/datasources/llm_translator.dart';
@@ -741,6 +742,32 @@ void main() {
     expect(bubbleFontSizes(null, 800).max, bubbleMaxFontSize(800));
     // Huge letters are capped.
     expect(bubbleFontSizes(0.2, 800).max, 28);
+  });
+
+  test('every font\'s capitals stand as tall, at the reader\'s text size', () {
+    final patrick = bubbleFontSizes(
+      0.025,
+      800,
+      capHeight: capHeightOf(FontFamily.patrickHandSC),
+    );
+    final komika = bubbleFontSizes(
+      0.025,
+      800,
+      capHeight: capHeightOf(FontFamily.komikaHand),
+    );
+    // Komika Hand's capitals are taller at one size: lettered smaller.
+    expect(komika.max, lessThan(patrick.max * 0.85));
+    expect(
+      komika.max * capHeightOf(FontFamily.komikaHand),
+      closeTo(patrick.max * capHeightOf(FontFamily.patrickHandSC), 1e-9),
+    );
+    // An imported font: a usual height.
+    expect(capHeightOf('/fonts/mine.ttf'), 0.7);
+    // Larger text.
+    expect(
+      bubbleFontSizes(0.025, 800, scale: 1.15).max,
+      closeTo(patrick.max * 1.15, 1e-9),
+    );
   });
 
   test('watermarks and blocks without letters are not translated', () {

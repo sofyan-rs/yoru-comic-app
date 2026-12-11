@@ -3637,6 +3637,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Translate into {language}'**
   String translateInto(String language);
+
+  /// No description provided for @translateTextSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size'**
+  String get translateTextSize;
+
+  /// No description provided for @translateTextSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get translateTextSmall;
+
+  /// No description provided for @translateTextNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get translateTextNormal;
+
+  /// No description provided for @translateTextLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get translateTextLarge;
 }
 
 class _AppLocalizationsDelegate

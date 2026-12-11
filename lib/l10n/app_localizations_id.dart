@@ -1937,4 +1937,16 @@ class AppLocalizationsId extends AppLocalizations {
   String translateInto(String language) {
     return 'Terjemahkan ke $language';
   }
+
+  @override
+  String get translateTextSize => 'Ukuran teks';
+
+  @override
+  String get translateTextSmall => 'Kecil';
+
+  @override
+  String get translateTextNormal => 'Normal';
+
+  @override
+  String get translateTextLarge => 'Besar';
 }

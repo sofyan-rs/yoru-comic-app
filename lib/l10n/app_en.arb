@@ -791,5 +791,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "translateTextSize": "Text size",
+  "translateTextSmall": "Small",
+  "translateTextNormal": "Normal",
+  "translateTextLarge": "Large"
 }

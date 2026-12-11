@@ -216,6 +216,9 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
     final ocrModelSetting = OcrModel.parse(
       context.select((SettingsCubit s) => s.state.translateOcrModel),
     );
+    final textSize = context.select(
+      (SettingsCubit s) => s.state.translateTextSize,
+    );
     final (uppercase, fontPath) = context.select(
       (SettingsCubit s) =>
           (s.state.translateUppercase, s.state.translateFontPath),
@@ -537,6 +540,25 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
                     FontField(
                       onBuiltin: _useBuiltinFont,
                       onImport: _importFont,
+                    ),
+                    label(AppText.t.translateTextSize),
+                    Wrap(
+                      spacing: DotSpace.s2,
+                      runSpacing: DotSpace.s2,
+                      children: [
+                        for (final (size, name) in [
+                          (85, AppText.t.translateTextSmall),
+                          (100, AppText.t.translateTextNormal),
+                          (115, AppText.t.translateTextLarge),
+                        ])
+                          DotChip(
+                            label: name,
+                            selected: textSize == size,
+                            onTap: () => context.read<SettingsCubit>().update(
+                              (s) => s.copyWith(translateTextSize: size),
+                            ),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: DotSpace.s4),
                     DotButton(

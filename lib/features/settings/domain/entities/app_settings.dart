@@ -158,6 +158,10 @@ abstract class AppSettings with _$AppSettings {
     /// Translations lettered in capitals, as comics usually are.
     @Default(true) bool translateUppercase,
 
+    /// Size of the translations' lettering, in percent of the size that
+    /// matches the original letters.
+    @Default(100) int translateTextSize,
+
     /// A font file the user imported for the translations (stored in the
     /// app's support directory); empty for the bundled Comic Neue.
     @Default('') String translateFontPath,

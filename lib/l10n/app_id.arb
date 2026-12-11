@@ -589,5 +589,9 @@
   "translateOpenIn": "Buka dalam bahasa apa?",
   "translateOpenInHint": "Tersimpan dalam {stored}. Menerjemahkan ke {current} memakai token lagi.",
   "translateReadIn": "Baca dalam {language}",
-  "translateInto": "Terjemahkan ke {language}"
+  "translateInto": "Terjemahkan ke {language}",
+  "translateTextSize": "Ukuran teks",
+  "translateTextSmall": "Kecil",
+  "translateTextNormal": "Normal",
+  "translateTextLarge": "Besar"
 }

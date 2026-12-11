@@ -210,9 +210,12 @@ class _TranslatedPageState extends State<TranslatedPage> {
   @override
   Widget build(BuildContext context) {
     if (widget.config == null) return widget.child;
-    final (uppercase, fontPath) = context.select(
-      (SettingsCubit s) =>
-          (s.state.translateUppercase, s.state.translateFontPath),
+    final (uppercase, fontPath, textSize) = context.select(
+      (SettingsCubit s) => (
+        s.state.translateUppercase,
+        s.state.translateFontPath,
+        s.state.translateTextSize,
+      ),
     );
     if (fontPath != _fontPath) _useFont(fontPath);
     final translation = _translation;
@@ -241,6 +244,7 @@ class _TranslatedPageState extends State<TranslatedPage> {
                             translation,
                             image,
                             uppercase: uppercase,
+                            textSize: textSize,
                           ),
                         ),
                       ),
@@ -290,11 +294,12 @@ class _TranslatedPageState extends State<TranslatedPage> {
     PageTranslation translation,
     Rect image, {
     required bool uppercase,
+    required int textSize,
   }) {
     final scaler = MediaQuery.textScalerOf(context);
     // Fitting the text measures it many times: done once for a page at a
     // size, not on every rebuild.
-    final key = (translation, image, uppercase, _family, scaler);
+    final key = (translation, image, uppercase, textSize, _family, scaler);
     if (key == _laidOutFor && _laidOut != null) return _laidOut!;
     _laidOutFor = key;
     return _laidOut = Stack(
@@ -306,6 +311,7 @@ class _TranslatedPageState extends State<TranslatedPage> {
             uppercase ? b.text.toUpperCase() : b.text,
             image: image,
             scaler: scaler,
+            textSize: textSize,
             // The other blocks' lettering, which this one must not cover
             // when it grows (two balloons side by side).
             avoid: [
@@ -358,11 +364,17 @@ class _TranslatedPageState extends State<TranslatedPage> {
     String text, {
     required Rect image,
     required TextScaler scaler,
+    required int textSize,
     List<Rect> avoid = const [],
   }) {
     Rect onImage(double l, double t, double r, double b) =>
         _onImage(image, l, t, r, b);
-    final sizes = bubbleFontSizes(block.letterSize, image.width);
+    final sizes = bubbleFontSizes(
+      block.letterSize,
+      image.width,
+      capHeight: capHeightOf(_family),
+      scale: textSize / 100,
+    );
     final area = _area(block, image);
     final balloon = switch (block.balloon) {
       final b? => onImage(b.left, b.top, b.right, b.bottom),
@@ -444,24 +456,52 @@ const _boldFonts = {
 double bubbleMaxFontSize(double pageWidth) =>
     (pageWidth * 0.025).clamp(_minFontSize, 16.0);
 
+/// Height of the capitals of each bundled lettering font, in ems: sizes
+/// are set so the capitals stand as tall as in [defaultTranslateFamily]
+/// (Komika Hand's are a quarter taller at one size). Measured from the
+/// fonts' `H`; an imported font is taken as [_usualCapHeight].
+const _capHeights = <String, double>{
+  FontFamily.patrickHandSC: 0.662,
+  FontFamily.komikaHand: 0.820,
+  FontFamily.comicNeue: 0.675,
+  FontFamily.balsamiqSans: 0.716,
+  FontFamily.shantellSans: 0.709,
+  FontFamily.shantellSansItalic: 0.709,
+};
+const _usualCapHeight = 0.7;
+
+/// The capitals' height of [family], in ems.
+double capHeightOf(String? family) => _capHeights[family] ?? _usualCapHeight;
+
 /// The sizes to letter a translation at, on a page shown [pageWidth]
 /// wide: at most as big as the original letters ([letterSize], a fraction
 /// of the page width), and down to 70 % of that before the box grows
-/// instead; [bubbleMaxFontSize] to 9 when the size is not known.
+/// instead; [bubbleMaxFontSize] to 9 when the size is not known. For a
+/// font whose capitals are [capHeight] ems tall, so every font's stand as
+/// tall; times [scale] (the reader's text size).
 ({double min, double max}) bubbleFontSizes(
   double? letterSize,
-  double pageWidth,
-) {
+  double pageWidth, {
+  double capHeight = 0.662,
+  double scale = 1,
+}) {
+  final fit = _capHeights[defaultTranslateFamily]! / capHeight * scale;
   if (letterSize == null || letterSize <= 0) {
-    return (min: _minFontSize, max: bubbleMaxFontSize(pageWidth));
+    return (
+      min: _minFontSize,
+      max: (bubbleMaxFontSize(pageWidth) * fit).clamp(_minFontSize, 20.0),
+    );
   }
   // A font draws its letters a little smaller than its size.
-  final max = (letterSize * pageWidth * 0.8).clamp(8.0, 28.0);
+  final max = (letterSize * pageWidth * 0.8 * fit).clamp(8.0, 28.0);
   return (min: (max * 0.7).clamp(8.0, max), max: max);
 }
 
 /// Smallest size worth reading; below it the bubble grows instead.
 const _minFontSize = 9.0;
+
+/// Smallest size in a balloon, before the box leaves it.
+const _inBalloonFontSize = 7.0;
 
 /// Share of a balloon's width and height its translation may take: a
 /// round balloon's inside, clear of its outline.
@@ -667,9 +707,12 @@ BubbleLayout layoutBubble(
         );
       }
     }
+    // Smaller still before leaving the balloon: a box past its outline
+    // covers the art and the balloons around it.
     final size =
         bestSize(room, minFontSize) ??
-        bestSize(room, min(minFontSize, _minFontSize));
+        bestSize(room, min(minFontSize, _minFontSize)) ??
+        bestSize(room, _inBalloonFontSize);
     if (size != null) {
       for (var step = 0; step <= steps; step++) {
         if (step == steps || fits(at(step), size)) {
