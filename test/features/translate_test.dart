@@ -665,9 +665,40 @@ void main() {
         balloon: balloon,
         avoid: const [next],
       );
-      expect(b.rect.right, lessThanOrEqualTo(next.left - 2 + 0.01));
+      // To the middle of the gap: the other may grow as far towards it.
+      expect(
+        b.rect.right,
+        lessThanOrEqualTo((area.right + 2 + next.left) / 2 - 2 + 0.01),
+      );
       expect(b.rect.left, lessThan(area.left - 20));
       expect(b.fontSize, 14);
+    });
+
+    test('two balloons side by side, each growing, never cover each other', () {
+      // Narrow columns of Japanese in two balloons that touch: each
+      // translation needs more room than its lettering.
+      const left = ui.Rect.fromLTWH(200, 300, 40, 200);
+      const right = ui.Rect.fromLTWH(270, 300, 40, 200);
+      const leftBalloon = ui.Rect.fromLTWH(150, 270, 140, 260);
+      const rightBalloon = ui.Rect.fromLTWH(220, 270, 140, 260);
+      const text = 'KALAU UDAH BANYAK YANG MERHATIIN KITA BISA LANJUT';
+      final a = layoutBubble(
+        left,
+        text,
+        bounds: bounds,
+        maxFontSize: 14,
+        balloon: leftBalloon,
+        avoid: const [right],
+      );
+      final b = layoutBubble(
+        right,
+        text,
+        bounds: bounds,
+        maxFontSize: 14,
+        balloon: rightBalloon,
+        avoid: const [left],
+      );
+      expect(a.rect.right, lessThanOrEqualTo(b.rect.left));
     });
 
     test('vertical writing widens its box before its letters shrink', () {

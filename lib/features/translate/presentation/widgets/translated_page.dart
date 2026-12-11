@@ -479,7 +479,7 @@ const _verticalWiden = 1.8;
 /// that fits a box between the lettering's and the balloon's inside
 /// ([_balloonInside]), the smallest box that gives it. A box grows as far
 /// as it may on every side but the one facing another block of [avoid]
-/// (the page's others), where it stops just short of its lettering.
+/// (the page's others), where it stops just short of the middle of the gap to its lettering.
 /// Otherwise the box a
 /// hair larger
 /// (so no letter edge shows) at the largest size from [maxFontSize] down to
@@ -595,8 +595,10 @@ BubbleLayout layoutBubble(
   }
 
   /// [rect] cut back, on the side facing each block of [avoid] it would
-  /// cover more of than the lettering does, to just short of it; never into
-  /// the lettering.
+  /// cover more of than the lettering does, to just short of the middle of
+  /// the gap between them (that block's box may grow towards this one as
+  /// far: two balloons side by side, each growing into the gap, would
+  /// cover each other); never into the lettering.
   Rect clip(Rect rect) {
     const gap = 2.0;
     const slack = 4.0;
@@ -608,12 +610,12 @@ BubbleLayout layoutBubble(
           Rect.fromLTRB(
             r.left,
             r.top,
-            max(letters.right, other.left - gap),
+            max(letters.right, (letters.right + other.left) / 2 - gap),
             r.bottom,
           ),
         if (other.right <= letters.left + slack)
           Rect.fromLTRB(
-            min(letters.left, other.right + gap),
+            min(letters.left, (other.right + letters.left) / 2 + gap),
             r.top,
             r.right,
             r.bottom,
@@ -623,12 +625,12 @@ BubbleLayout layoutBubble(
             r.left,
             r.top,
             r.right,
-            max(letters.bottom, other.top - gap),
+            max(letters.bottom, (letters.bottom + other.top) / 2 - gap),
           ),
         if (other.bottom <= letters.top + slack)
           Rect.fromLTRB(
             r.left,
-            min(letters.top, other.bottom + gap),
+            min(letters.top, (other.bottom + letters.top) / 2 + gap),
             r.right,
             r.bottom,
           ),
