@@ -36,6 +36,16 @@ enum OcrScript {
   }
 }
 
+/// Which recognition model reads the lines, beside the script's own.
+enum OcrModel {
+  /// The script's PaddleOCR v5 model.
+  standard,
+
+  /// PP-OCRv6 small fine-tuned on manga lettering: Japanese only, read
+  /// with the [OcrScript.cjk] script.
+  manga,
+}
+
 /// How pages are translated: the app reads the text ([script]), an
 /// OpenAI-compatible chat API translates it.
 class TranslatorConfig {
@@ -49,7 +59,7 @@ class TranslatorConfig {
     this.comic = '',
     this.comicKey = '',
     this.autoScript = false,
-    this.mlKit = false,
+    this.googleTranslate = false,
     this.sourceLanguage = '',
     this.joinPages = false,
   });
@@ -74,7 +84,8 @@ class TranslatorConfig {
           },
     script: OcrScript.parse(s.translateScript),
     autoScript: s.translateScript == 'auto',
-    mlKit: s.translateEngine == 'mlkit',
+    googleTranslate:
+        s.translateEngine == 'google' || s.translateEngine == 'mlkit',
     notes: s.translateNotes.trim(),
   );
 
@@ -94,8 +105,24 @@ class TranslatorConfig {
     notes: notes,
     comic: title,
     comicKey: key,
-    mlKit: mlKit,
+    googleTranslate: googleTranslate,
     sourceLanguage: sourceLanguage ?? '',
+  );
+
+  /// This config translating into [target] instead.
+  TranslatorConfig inLanguage(String target) => TranslatorConfig(
+    baseUrl: baseUrl,
+    apiKey: apiKey,
+    model: model,
+    language: target,
+    script: script,
+    notes: notes,
+    comic: comic,
+    comicKey: comicKey,
+    autoScript: autoScript,
+    googleTranslate: googleTranslate,
+    sourceLanguage: sourceLanguage,
+    joinPages: joinPages,
   );
 
   /// This config with [joinPages] set to [join].
@@ -109,7 +136,7 @@ class TranslatorConfig {
     comic: comic,
     comicKey: comicKey,
     autoScript: autoScript,
-    mlKit: mlKit,
+    googleTranslate: googleTranslate,
     sourceLanguage: sourceLanguage,
     joinPages: join,
   );
@@ -132,14 +159,22 @@ class TranslatorConfig {
   /// Writing of the pages.
   final OcrScript script;
 
+  /// The model that reads the lines: [OcrModel.manga] for a comic in
+  /// Japanese read as [OcrScript.cjk], which it reads better (vertical
+  /// lettering, small kana); else [OcrModel.standard].
+  OcrModel get reader =>
+      script == OcrScript.cjk && sourceLanguage.toLowerCase().startsWith('ja')
+      ? OcrModel.manga
+      : OcrModel.standard;
+
   /// [script] is picked by the comic's language ([forComic]).
   final bool autoScript;
 
-  /// Translated by Google's ML Kit, on the device, without an AI model.
-  final bool mlKit;
+  /// Translated by Google Translate's free endpoint, without an AI model.
+  final bool googleTranslate;
 
   /// The comic's language as its source gives it (`ja`, `en`…); empty when
-  /// not known. ML Kit translates from it.
+  /// not known. Google Translate translates from it.
   final String sourceLanguage;
 
   /// The user's own instructions for the translations.
@@ -152,17 +187,23 @@ class TranslatorConfig {
   /// [cacheTag]: the glossary only grows.
   final String comicKey;
 
-  /// Enough is set to make a request: ML Kit, or a server and its
+  /// Enough is set to make a request: Google Translate, or a server and its
   /// model.
-  bool get isReady => mlKit || (baseUrl.isNotEmpty && model.isNotEmpty);
+  bool get isReady =>
+      googleTranslate || (baseUrl.isNotEmpty && model.isNotEmpty);
 
   /// Part of the cache key: a page translated by another model, into
   /// another language or with other notes is translated again.
   String get cacheTag =>
-      (mlKit
-          ? 'mlkit:$sourceLanguage|$language|${script.name}'
+      (googleTranslate
+          ? 'google:$sourceLanguage|$language|${script.name}'
           : '$baseUrl|$model|$language|${script.name}|$notes') +
+      ocrTag +
       (joinPages ? '|join' : '');
+
+  /// Part of the cache keys of what is read and translated: empty for the
+  /// standard model, so what it read before stays.
+  String get ocrTag => reader == OcrModel.standard ? '' : '|${reader.name}';
 
   @override
   bool operator ==(Object other) =>
@@ -173,7 +214,7 @@ class TranslatorConfig {
       other.language == language &&
       other.script == script &&
       other.autoScript == autoScript &&
-      other.mlKit == mlKit &&
+      other.googleTranslate == googleTranslate &&
       other.sourceLanguage == sourceLanguage &&
       other.notes == notes &&
       other.comic == comic &&
@@ -190,7 +231,7 @@ class TranslatorConfig {
     notes,
     comic,
     comicKey,
-    mlKit,
+    googleTranslate,
     sourceLanguage,
     joinPages,
   );

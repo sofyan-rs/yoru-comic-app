@@ -12,6 +12,8 @@ class TextBlock {
     this.dark = false,
     this.vertical,
     this.balloon,
+    this.background,
+    this.flat = false,
   });
 
   factory TextBlock.fromJson(Map<String, dynamic> json) => TextBlock(
@@ -32,6 +34,8 @@ class TextBlock {
       ),
       _ => null,
     },
+    background: json['c'] as int?,
+    flat: json['f'] == true,
   );
 
   final double left;
@@ -58,6 +62,14 @@ class TextBlock {
   /// is: the room the translation may take. Null when none was found.
   final ({double left, double top, double right, double bottom})? balloon;
 
+  /// The colour behind the original lettering, ARGB; null when not known
+  /// (stored before it was).
+  final int? background;
+
+  /// [background] is one flat colour (a balloon), not art: the
+  /// translation's box can take it and blend in.
+  final bool flat;
+
   double get width => right - left;
   double get height => bottom - top;
 
@@ -71,6 +83,8 @@ class TextBlock {
     if (dark) 'd': true,
     'v': ?vertical,
     if (balloon case final b?) 'bl': [b.left, b.top, b.right, b.bottom],
+    'c': ?background,
+    if (flat) 'f': true,
   };
 
   @override

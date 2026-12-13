@@ -46,6 +46,25 @@ const _recognition = <OcrScript, (String, String)>{
   ),
 };
 
+/// PP-OCRv6 small recognition fine-tuned on manga lettering (Apache-2.0):
+/// Japanese, read with [OcrModel.manga]. Its classes are PP-OCRv6's
+/// character list (Apache-2.0), then a space, as v5's.
+const _mangaRecognition = (
+  'https://huggingface.co/fumetodev/PP-OCRv6_small_rec_manga_ONNX/resolve/'
+      '1ef01f78c59f6f66389c9722fd2d0ab761680ea9/ppocr-rec-v6-small-manga.onnx',
+  'https://raw.githubusercontent.com/PaddlePaddle/PaddleOCR/'
+      'b03f46425e8ff4442b268ce449e3eef758146cd4/ppocr/utils/dict/'
+      'ppocrv6_dict.txt',
+);
+
+/// URLs of the recognition model and its character list reading [script]
+/// with [model].
+(String, String) _recognitionUrls(OcrScript script, OcrModel model) {
+  if (model == OcrModel.manga) return _mangaRecognition;
+  final (rec, dict) = _recognition[script]!;
+  return ('$_modelsBase/$rec', '$_modelsBase/$dict');
+}
+
 /// Local files of the models for one script: the detector, the recognizer
 /// (patched by [withBestClass]) and its character list, one per line; and
 /// the balloon detector, null when it could not be downloaded.
@@ -71,37 +90,46 @@ class OcrModels {
     return dir;
   }();
 
-  final _ready = <OcrScript, Future<OcrModelFiles>>{};
+  final _ready = <(OcrScript, OcrModel), Future<OcrModelFiles>>{};
 
-  /// The models for [script], downloading what is missing. Concurrent
-  /// calls share one download; a failed one is tried again next time.
-  Future<OcrModelFiles> ensure(OcrScript script) {
-    final ready = _ready[script] ??= _ensure(script);
+  /// The models for [script] read with [model], downloading what is
+  /// missing. Concurrent calls share one download; a failed one is tried
+  /// again next time.
+  Future<OcrModelFiles> ensure(
+    OcrScript script, [
+    OcrModel model = OcrModel.standard,
+  ]) {
+    final key = (script, model);
+    final ready = _ready[key] ??= _ensure(script, model);
     ready.then(
       (_) {},
       onError: (Object _) {
-        _ready.remove(script);
+        _ready.remove(key);
       },
     );
     return ready;
   }
 
-  /// Whether the models for [script] are on the device already.
-  Future<bool> has(OcrScript script) async {
+  /// Whether the models for [script] read with [model] are on the device
+  /// already.
+  Future<bool> has(
+    OcrScript script, [
+    OcrModel model = OcrModel.standard,
+  ]) async {
     final dir = (await _dir).path;
-    final (rec, dict) = _recognition[script]!;
+    final (rec, dict) = _recognitionUrls(script, model);
     for (final path in [_detection, rec, dict]) {
       if (!await File('$dir/${path.split('/').last}').exists()) return false;
     }
     return true;
   }
 
-  Future<OcrModelFiles> _ensure(OcrScript script) async {
-    final (rec, dict) = _recognition[script]!;
+  Future<OcrModelFiles> _ensure(OcrScript script, OcrModel model) async {
+    final (rec, dict) = _recognitionUrls(script, model);
     final files = await Future.wait([
       _file(_detection),
-      _file(rec),
-      _file(dict),
+      _download(rec),
+      _download(dict),
     ]);
     return (
       detection: files[0],

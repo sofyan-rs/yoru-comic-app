@@ -175,24 +175,30 @@ import 'package:yoru/features/sync/domain/usecases/migrate_library.dart'
 import 'package:yoru/features/sync/domain/usecases/sync_usecases.dart'
     as _i1020;
 import 'package:yoru/features/sync/presentation/bloc/sync_cubit.dart' as _i3;
+import 'package:yoru/features/translate/data/datasources/google_translation.dart'
+    as _i707;
 import 'package:yoru/features/translate/data/datasources/llm_translator.dart'
     as _i568;
 import 'package:yoru/features/translate/data/datasources/translation_cache.dart'
     as _i701;
-import 'package:yoru/features/translate/data/device/mlkit_translation.dart'
-    as _i571;
 import 'package:yoru/features/translate/data/ocr/ocr_models.dart' as _i686;
 import 'package:yoru/features/translate/data/ocr/paddle_ocr.dart' as _i875;
 import 'package:yoru/features/translate/data/repositories/glossary_repository_impl.dart'
     as _i1056;
 import 'package:yoru/features/translate/data/repositories/translation_repository_impl.dart'
     as _i1064;
+import 'package:yoru/features/translate/data/repositories/translation_storage_repository_impl.dart'
+    as _i1048;
 import 'package:yoru/features/translate/domain/repositories/glossary_repository.dart'
     as _i189;
 import 'package:yoru/features/translate/domain/repositories/translation_repository.dart'
     as _i509;
+import 'package:yoru/features/translate/domain/repositories/translation_storage_repository.dart'
+    as _i223;
 import 'package:yoru/features/translate/domain/usecases/manage_glossary.dart'
     as _i539;
+import 'package:yoru/features/translate/domain/usecases/manage_translation_storage.dart'
+    as _i674;
 import 'package:yoru/features/translate/domain/usecases/translate_page.dart'
     as _i296;
 import 'package:yoru/features/update/data/datasources/app_installer.dart'
@@ -223,7 +229,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i895.Connectivity>(() => registerModule.connectivity);
     gh.lazySingleton<_i738.HiveInterface>(() => registerModule.hive);
     gh.lazySingleton<_i220.Clock>(() => _i220.Clock());
-    gh.lazySingleton<_i571.MlKitTranslation>(() => _i571.MlKitTranslation());
     gh.lazySingleton<_i675.ProgressNotifier>(
       () => _i675.LocalProgressNotifier(),
     );
@@ -277,6 +282,11 @@ extension GetItInjectableX on _i174.GetIt {
     await gh.factoryAsync<_i738.Box<String>>(
       () => storageModule.downloadComicsBox,
       instanceName: 'download_comics',
+      preResolve: true,
+    );
+    await gh.factoryAsync<_i738.Box<String>>(
+      () => storageModule.translatedChaptersBox,
+      instanceName: 'translated_chapters',
       preResolve: true,
     );
     gh.lazySingleton<_i547.ExtensionBridge>(
@@ -379,18 +389,15 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i345.ApiClient>(
       () => _i345.ApiClient(gh<_i361.Dio>(instanceName: 'files_dio')),
     );
+    gh.lazySingleton<_i707.GoogleTranslation>(
+      () => _i707.GoogleTranslation(gh<_i361.Dio>(instanceName: 'files_dio')),
+    );
     gh.lazySingleton<_i686.OcrModels>(
       () => _i686.OcrModels(gh<_i361.Dio>(instanceName: 'files_dio')),
     );
     gh.lazySingleton<_i917.PageDownloadQueue>(
       () =>
           _i917.BackgroundPageDownloadQueue(gh<_i736.DownloadFileDataSource>()),
-    );
-    gh.lazySingleton<_i568.LlmTranslator>(
-      () => _i568.LlmTranslatorImpl(
-        gh<_i361.Dio>(instanceName: 'files_dio'),
-        gh<_i571.MlKitTranslation>(),
-      ),
     );
     gh.lazySingleton<_i697.DownloadLocalDataSource>(
       () => _i697.DownloadLocalDataSourceImpl(
@@ -421,6 +428,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i168.MigrationFileDataSource>(),
       ),
     );
+    gh.lazySingleton<_i568.LlmTranslator>(
+      () => _i568.LlmTranslatorImpl(
+        gh<_i361.Dio>(instanceName: 'files_dio'),
+        gh<_i707.GoogleTranslation>(),
+      ),
+    );
     gh.factory<_i905.PickMihonBackup>(
       () => _i905.PickMihonBackup(gh<_i89.MigrationFileRepository>()),
     );
@@ -429,6 +442,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i669.SourceRegistry>(
       () => registerModule.sources(gh<_i669.ExtensionManager>()),
+    );
+    gh.lazySingleton<_i223.TranslationStorageRepository>(
+      () => _i1048.TranslationStorageRepositoryImpl(
+        gh<_i738.Box<String>>(instanceName: 'translated_chapters'),
+        gh<_i701.TranslationCache>(),
+        gh<_i686.OcrModels>(),
+      ),
     );
     gh.lazySingleton<_i1050.LibraryJournal>(
       () => _i1050.LibraryJournal(
@@ -463,6 +483,11 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i299.BookmarkRepositoryImpl(
         gh<_i308.BookmarkLocalDataSource>(),
         gh<_i1050.LibraryJournal>(),
+      ),
+    );
+    gh.factory<_i674.ManageTranslationStorage>(
+      () => _i674.ManageTranslationStorage(
+        gh<_i223.TranslationStorageRepository>(),
       ),
     );
     gh.lazySingleton<_i136.CategoryRepository>(

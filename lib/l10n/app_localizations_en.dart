@@ -1640,10 +1640,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get translateFontImport => 'Import…';
 
   @override
+  String get translateFontBundled => 'Bundled';
+
+  @override
+  String get translateFontImported => 'Imported';
+
+  @override
+  String get translateFontSample => 'Hey! What are you doing?!';
+
+  @override
   String get translateScript => 'Text in pages';
 
   @override
-  String get translateScriptCjk => 'Japanese · Chinese · English';
+  String get translateScriptCjk => 'Japanese · Chinese';
 
   @override
   String get translateScriptKorean => 'Korean';
@@ -1653,7 +1662,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get translateScriptHint =>
-      'Read on this device. Auto goes by the source\'s language. Its reading model (about 25 MB) is downloaded the first time.';
+      'Read on this device. Auto goes by the source\'s language; pick one when a source\'s pages are in another. Its reading model (about 25 MB, Japanese manga another 21 MB) is downloaded the first time.';
 
   @override
   String get translateNotes => 'Translation notes';
@@ -1666,6 +1675,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showTranslation => 'Show translation';
 
   @override
+  String get translateAdvanced => 'Advanced';
+
+  @override
   String get translateScriptAuto => 'Auto';
 
   @override
@@ -1675,8 +1687,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get translateEngineServer => 'Server';
 
   @override
-  String get translateMlKitHint =>
-      'Google\'s offline translation: fast, free and light, but plainer than an AI model; it cannot fix misread text or follow notes. Its language packs (about 30 MB each) download the first time. The comic\'s language comes from its source.';
+  String get translateGoogleHint =>
+      'Google Translate\'s free web service: no key and nothing to download, but plainer than an AI model; it cannot fix misread text or follow notes, and Google may slow it down when used a lot. Needs internet. The comic\'s language comes from its source.';
 
   @override
   String get translateScriptEnglish => 'English';
@@ -1854,7 +1866,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryMenuDescription =>
-      'Import comics, categories, downloads, cache';
+      'Import comics, categories, backup, cache';
 
   @override
   String get backupMenuDescription =>
@@ -1863,4 +1875,115 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get appearanceMenuDescription =>
       'Theme, language, animation and sound';
+
+  @override
+  String get translateStorage => 'Translations';
+
+  @override
+  String get translateStorageDescription =>
+      'Translated chapters and OCR models';
+
+  @override
+  String get translateStorageChapters => 'Translated chapters';
+
+  @override
+  String get translateStorageEmpty => 'No translated chapters yet';
+
+  @override
+  String get translateStorageEmptyHint =>
+      'Chapters you translate in the reader show up here.';
+
+  @override
+  String get translateStorageSize => 'Storage';
+
+  @override
+  String translateStoragePages(int pages, String size) {
+    return '$pages pages · $size';
+  }
+
+  @override
+  String translateStorageComic(int chapters, String size) {
+    return '$chapters chapters · $size';
+  }
+
+  @override
+  String get translateStorageClearAll => 'Delete all';
+
+  @override
+  String get translateStorageClearAllConfirm =>
+      'Delete every stored translation? Pages are translated again when you read them with translation on.';
+
+  @override
+  String get translateStorageRemove => 'Delete translation';
+
+  @override
+  String get translateStorageRemoveConfirm =>
+      'Its pages are translated again when you read them with translation on.';
+
+  @override
+  String get translateOcrModels => 'OCR models';
+
+  @override
+  String get translateOcrModelsHint => 'Downloaded again when needed';
+
+  @override
+  String get translateOcrModelsDeleteConfirm =>
+      'They\'re downloaded again the next time a page is translated.';
+
+  @override
+  String get translateStorageDeleted => 'Deleted';
+
+  @override
+  String translateStorageLanguages(int pages, String size, String languages) {
+    return '$pages pages · $size · $languages';
+  }
+
+  @override
+  String get translateOpenIn => 'Open in which language?';
+
+  @override
+  String translateOpenInHint(String stored, String current) {
+    return 'Stored in $stored. Translating into $current uses tokens again.';
+  }
+
+  @override
+  String translateReadIn(String language) {
+    return 'Read in $language';
+  }
+
+  @override
+  String translateInto(String language) {
+    return 'Translate into $language';
+  }
+
+  @override
+  String get translateTextSize => 'Text size';
+
+  @override
+  String get translateTextSmall => 'Small';
+
+  @override
+  String get translateTextNormal => 'Normal';
+
+  @override
+  String get translateTextLarge => 'Large';
+
+  @override
+  String get collection => 'Collection';
+
+  @override
+  String get comics => 'Comics';
+
+  @override
+  String get storage => 'Storage';
+
+  @override
+  String get translateSetUp => 'Set up translation';
+
+  @override
+  String get translateSetUpHint =>
+      'Choose a server and model, or Google Translate, to translate pages.';
+
+  @override
+  String get translateSettings => 'Translation settings';
 }

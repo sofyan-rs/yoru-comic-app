@@ -48,6 +48,10 @@ abstract final class HiveBoxes {
   /// Translation glossaries (names and terms of a comic), keyed by
   /// `comic|language`.
   static const glossaries = 'glossaries';
+
+  /// Chapters translated, whose translations are stored, keyed by
+  /// `comic|chapter`.
+  static const translatedChapters = 'translated_chapters';
 }
 
 /// Opens every box before the app starts (`@preResolve`). The generated
@@ -78,6 +82,7 @@ abstract class StorageModule {
     HiveBoxes.sourceSettings,
     HiveBoxes.pendingReads,
     HiveBoxes.glossaries,
+    HiveBoxes.translatedChapters,
     HiveBoxes.settings,
   ];
 
@@ -141,6 +146,11 @@ abstract class StorageModule {
   @preResolve
   @Named(HiveBoxes.glossaries)
   Future<Box<String>> get glossariesBox => _open(HiveBoxes.glossaries);
+
+  @preResolve
+  @Named(HiveBoxes.translatedChapters)
+  Future<Box<String>> get translatedChaptersBox =>
+      _open(HiveBoxes.translatedChapters);
 
   @preResolve
   @Named(HiveBoxes.settings)

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import 'package:image/image.dart' as img;
+import 'package:yoru/features/translate/data/ocr/background.dart';
 import 'package:yoru/features/translate/data/ocr/column_lanes.dart';
 import 'package:yoru/features/translate/data/ocr/ctc_decode.dart';
 import 'package:yoru/features/translate/data/ocr/db_postprocess.dart';
@@ -25,6 +26,12 @@ typedef OcrResult = ({
 
   /// On a dark background (white lettering on black, say).
   bool dark,
+
+  /// The colour behind the letters, ARGB.
+  int background,
+
+  /// [background] is one flat colour (a balloon), not art.
+  bool flat,
 });
 
 /// A balloon or block of lettering found: its box in the page's pixels,
@@ -392,6 +399,8 @@ class _Engine {
                 text: l.text,
                 score: l.score,
                 dark: l.dark,
+                background: l.background,
+                flat: l.flat,
               ),
           ];
     return (
@@ -629,6 +638,7 @@ class _Engine {
         );
         if (read.text.isEmpty || read.score < _minScore) continue;
         final b = boxes[i];
+        final behind = image.background(b);
         results.add((
           left: b.left,
           top: b.top,
@@ -636,7 +646,9 @@ class _Engine {
           bottom: b.bottom,
           text: read.text,
           score: read.score,
-          dark: image.backgroundLuma(b) < _darkLuma,
+          dark: behind.luma < _darkLuma,
+          background: behind.color.toARGB32(),
+          flat: behind.flat,
         ));
       }
     }
@@ -752,29 +764,9 @@ class _Rgba {
     ];
   }
 
-  /// The usual brightness (0-255) behind the letters in [box]: the median
-  /// luma over a grid inside it. Letter strokes are thin, so most of a
-  /// line's box is its balloon (white) or panel (dark); a ring outside it
-  /// would land on the art around a small balloon instead.
-  int backgroundLuma(Rect box) {
-    final lumas = <int>[];
-    const columns = 24;
-    const rows = 8;
-    for (var row = 0; row < rows; row++) {
-      for (var column = 0; column < columns; column++) {
-        final x = box.left + box.width * (column + 0.5) / columns;
-        final y = box.top + box.height * (row + 0.5) / rows;
-        final px = x.round().clamp(0, width - 1);
-        final py = y.round().clamp(0, height - 1);
-        final i = (py * width + px) * 4;
-        lumas.add(
-          (pixels[i] * 299 + pixels[i + 1] * 587 + pixels[i + 2] * 114) ~/ 1000,
-        );
-      }
-    }
-    lumas.sort();
-    return lumas[lumas.length ~/ 2];
-  }
+  /// What lies behind the letters in [box] ([sampleBackground]).
+  Background background(Rect box) =>
+      sampleBackground(pixels, width, height, box);
 
   /// Writes a [width] × [height] image sampled through [transform] into
   /// [out] at [offset], as CHW planes in BGR order (RGB without [bgr]),

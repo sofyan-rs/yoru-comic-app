@@ -8,10 +8,11 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yoru/core/assets/fonts.gen.dart';
 import 'package:yoru/features/settings/domain/entities/app_settings.dart';
-import 'package:google_mlkit_translation/google_mlkit_translation.dart';
 import 'package:yoru/features/translate/data/datasources/llm_translator.dart';
-import 'package:yoru/features/translate/data/device/mlkit_translation.dart';
+import 'package:yoru/features/translate/data/datasources/google_translation.dart';
+import 'package:yoru/features/translate/data/ocr/background.dart';
 import 'package:yoru/features/translate/data/ocr/column_lanes.dart';
 import 'package:yoru/features/translate/data/ocr/ctc_decode.dart';
 import 'package:yoru/features/translate/data/ocr/db_postprocess.dart';
@@ -66,7 +67,7 @@ void main() {
     );
     LlmTranslatorImpl translator(_Answer answer) => LlmTranslatorImpl(
       Dio()..httpClientAdapter = answer,
-      MlKitTranslation(),
+      GoogleTranslation(Dio()),
     );
 
     test('a few texts left out twice stay empty', () async {
@@ -534,6 +535,29 @@ void main() {
     expect(a.forComic('X').cacheTag, a.cacheTag);
   });
 
+  test('the manga model reads Japanese only, and keys its own cache', () {
+    const standard = TranslatorConfig(
+      baseUrl: 'u',
+      apiKey: '',
+      model: 'm',
+      language: 'Indonesian',
+      autoScript: true,
+    );
+    // Japanese is read with the manga model; its pages get their own keys.
+    final ja = standard.forComic('X', sourceLanguage: 'ja');
+    expect(ja.reader, OcrModel.manga);
+    expect(ja.ocrTag, '|manga');
+    expect(ja.joined(true).reader, OcrModel.manga);
+    // Chinese, unknown and the other scripts keep the standard model.
+    expect(standard.ocrTag, isEmpty);
+    for (final lang in ['zh', 'ko', 'en', null]) {
+      expect(
+        standard.forComic('X', sourceLanguage: lang).reader,
+        OcrModel.standard,
+      );
+    }
+  });
+
   test('noThinking per server', () {
     expect(noThinking('https://api.deepseek.com/v1'), {
       'thinking': {'type': 'disabled'},
@@ -541,6 +565,65 @@ void main() {
     expect(noThinking('https://api.anthropic.com/v1'), isEmpty);
     expect(noThinking('https://api.openai.com/v1'), {
       'reasoning_effort': 'none',
+    });
+  });
+
+  group('separateBubbles', () {
+    const bounds = ui.Rect.fromLTWH(0, 0, 400, 400);
+
+    test('moves two grown boxes apart, keeping their lettering covered', () {
+      // Lettering 20 apart; each box grew 20 towards the other.
+      const la = ui.Rect.fromLTWH(100, 100, 60, 40);
+      const lb = ui.Rect.fromLTWH(180, 100, 60, 40);
+      final r = separateBubbles(
+        [
+          const ui.Rect.fromLTRB(80, 100, 180, 140),
+          const ui.Rect.fromLTRB(160, 100, 260, 140),
+        ],
+        [la, lb],
+        bounds: bounds,
+      );
+      expect(r[0].right, lessThanOrEqualTo(r[1].left));
+      expect(r[0].contains(la.topLeft) && r[0].right >= la.right, isTrue);
+      expect(r[1].left, lessThanOrEqualTo(lb.left));
+      expect(r[1].right, greaterThanOrEqualTo(lb.right));
+    });
+
+    test('leaves boxes apart as they are', () {
+      final boxes = [
+        const ui.Rect.fromLTWH(0, 0, 50, 50),
+        const ui.Rect.fromLTWH(100, 0, 50, 50),
+      ];
+      expect(separateBubbles(boxes, boxes, bounds: bounds), boxes);
+    });
+  });
+
+  group('bubbleEllipse', () {
+    test('goes around the box inside a round balloon', () {
+      const box = ui.Rect.fromLTWH(60, 70, 80, 60);
+      const balloon = ui.Rect.fromLTWH(0, 0, 200, 200);
+      final oval = bubbleEllipse(box, balloon, const [])!;
+      expect(oval.center, box.center);
+      // The box's corners are inside the ellipse.
+      final a = oval.width / 2, b = oval.height / 2;
+      final w = box.width / 2, h = box.height / 2;
+      expect((w / a) * (w / a) + (h / b) * (h / b), lessThanOrEqualTo(1.0001));
+      expect(balloon.contains(oval.topLeft), isTrue);
+    });
+
+    test('a rounded box without a balloon, or with no room', () {
+      const box = ui.Rect.fromLTWH(10, 10, 80, 60);
+      expect(bubbleEllipse(box, null, const []), isNull);
+      expect(bubbleEllipse(box, box.inflate(2), const []), isNull);
+    });
+
+    test('a rounded box when the ellipse would cover a neighbour', () {
+      const box = ui.Rect.fromLTWH(60, 70, 80, 60);
+      const balloon = ui.Rect.fromLTWH(0, 0, 200, 200);
+      expect(
+        bubbleEllipse(box, balloon, const [ui.Rect.fromLTWH(141, 70, 20, 20)]),
+        isNull,
+      );
     });
   });
 
@@ -624,9 +707,40 @@ void main() {
         balloon: balloon,
         avoid: const [next],
       );
-      expect(b.rect.right, lessThanOrEqualTo(next.left - 2 + 0.01));
+      // To the middle of the gap: the other may grow as far towards it.
+      expect(
+        b.rect.right,
+        lessThanOrEqualTo((area.right + 2 + next.left) / 2 - 2 + 0.01),
+      );
       expect(b.rect.left, lessThan(area.left - 20));
       expect(b.fontSize, 14);
+    });
+
+    test('two balloons side by side, each growing, never cover each other', () {
+      // Narrow columns of Japanese in two balloons that touch: each
+      // translation needs more room than its lettering.
+      const left = ui.Rect.fromLTWH(200, 300, 40, 200);
+      const right = ui.Rect.fromLTWH(270, 300, 40, 200);
+      const leftBalloon = ui.Rect.fromLTWH(150, 270, 140, 260);
+      const rightBalloon = ui.Rect.fromLTWH(220, 270, 140, 260);
+      const text = 'KALAU UDAH BANYAK YANG MERHATIIN KITA BISA LANJUT';
+      final a = layoutBubble(
+        left,
+        text,
+        bounds: bounds,
+        maxFontSize: 14,
+        balloon: leftBalloon,
+        avoid: const [right],
+      );
+      final b = layoutBubble(
+        right,
+        text,
+        bounds: bounds,
+        maxFontSize: 14,
+        balloon: rightBalloon,
+        avoid: const [left],
+      );
+      expect(a.rect.right, lessThanOrEqualTo(b.rect.left));
     });
 
     test('vertical writing widens its box before its letters shrink', () {
@@ -669,6 +783,32 @@ void main() {
     expect(bubbleFontSizes(null, 800).max, bubbleMaxFontSize(800));
     // Huge letters are capped.
     expect(bubbleFontSizes(0.2, 800).max, 28);
+  });
+
+  test('every font\'s capitals stand as tall, at the reader\'s text size', () {
+    final patrick = bubbleFontSizes(
+      0.025,
+      800,
+      capHeight: capHeightOf(FontFamily.patrickHandSC),
+    );
+    final komika = bubbleFontSizes(
+      0.025,
+      800,
+      capHeight: capHeightOf(FontFamily.komikaHand),
+    );
+    // Komika Hand's capitals are taller at one size: lettered smaller.
+    expect(komika.max, lessThan(patrick.max * 0.85));
+    expect(
+      komika.max * capHeightOf(FontFamily.komikaHand),
+      closeTo(patrick.max * capHeightOf(FontFamily.patrickHandSC), 1e-9),
+    );
+    // An imported font: a usual height.
+    expect(capHeightOf('/fonts/mine.ttf'), 0.7);
+    // Larger text.
+    expect(
+      bubbleFontSizes(0.025, 800, scale: 1.15).max,
+      closeTo(patrick.max * 1.15, 1e-9),
+    );
   });
 
   test('watermarks and blocks without letters are not translated', () {
@@ -904,22 +1044,34 @@ void main() {
       );
     });
 
-    test('ML Kit translates from the source language', () {
-      expect(mlKitSource('ja', OcrScript.latin), TranslateLanguage.japanese);
+    test('Google Translate: languages and its answer', () {
+      expect(googleSource('ja'), 'ja');
+      expect(googleSource('pt-br'), 'pt');
+      expect(googleSource('zh'), 'zh-CN');
+      expect(googleSource('zh-hk'), 'zh-TW');
+      expect(googleSource('all'), 'auto');
+      expect(googleSource(''), 'auto');
+      expect(googleTarget('Indonesian'), 'id');
+      expect(googleTarget('Chinese (Simplified)'), 'zh-CN');
+      expect(googleTarget('Klingon'), isNull);
+      expect(parseGoogleTranslations(['Tunggu!', 'Siapa?']), [
+        'Tunggu!',
+        'Siapa?',
+      ]);
       expect(
-        mlKitSource('pt-br', OcrScript.latin),
-        TranslateLanguage.portuguese,
+        parseGoogleTranslations([
+          ['Tunggu!', 'ja'],
+          [' Hai ', 'en'],
+        ]),
+        ['Tunggu!', 'Hai'],
       );
-      expect(mlKitSource('all', OcrScript.korean), TranslateLanguage.korean);
-      expect(mlKitSource('', OcrScript.latin), TranslateLanguage.english);
-      expect(mlKitTarget('Indonesian'), TranslateLanguage.indonesian);
-      expect(mlKitTarget('Chinese (Simplified)'), TranslateLanguage.chinese);
-      expect(mlKitTarget('Klingon'), isNull);
-      final config = TranslatorConfig.configured(
-        const AppSettings(translateEngine: 'mlkit'),
-      )!.forComic('X', sourceLanguage: 'ja');
-      expect(config.mlKit, isTrue);
-      expect(config.cacheTag, startsWith('mlkit:ja|'));
+      for (final engine in ['google', 'mlkit']) {
+        final config = TranslatorConfig.configured(
+          AppSettings(translateEngine: engine),
+        )!.forComic('X', sourceLanguage: 'ja');
+        expect(config.googleTranslate, isTrue);
+        expect(config.cacheTag, startsWith('google:ja|'));
+      }
     });
 
     test('configured only with a server and a model', () {
@@ -933,6 +1085,91 @@ void main() {
         isNull,
       );
       expect(TranslatorConfig.configured(const AppSettings()), isNull);
+    });
+  });
+
+  group('fill colour', () {
+    /// A [w] × [h] RGBA image whose pixel at (x, y) is [at]'s.
+    Uint8List image(int w, int h, List<int> Function(int x, int y) at) {
+      final rgba = Uint8List(w * h * 4);
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          final p = at(x, y);
+          rgba.setAll((y * w + x) * 4, [...p, 255]);
+        }
+      }
+      return rgba;
+    }
+
+    const box = ui.Rect.fromLTWH(0, 0, 96, 24);
+
+    test('a tinted balloon with letters is flat, in its colour', () {
+      // Cream, with a stroke every 5 px down the line.
+      final rgba = image(
+        96,
+        24,
+        (x, y) => x % 5 == 0 ? [10, 10, 10] : [250, 240, 200],
+      );
+      final b = sampleBackground(rgba, 96, 24, box);
+      expect(b.flat, isTrue);
+      expect(b.color, const ui.Color(0xFFFAF0C8));
+    });
+
+    test('screentone is not flat', () {
+      final rgba = image(
+        96,
+        24,
+        (x, y) => (x ~/ 2 + y ~/ 2).isEven ? [30, 30, 30] : [230, 230, 230],
+      );
+      expect(sampleBackground(rgba, 96, 24, box).flat, isFalse);
+    });
+
+    test('lettering reads on its fill', () {
+      expect(bubbleInk(const ui.Color(0xFFFAF0C8)), const ui.Color(0xFF000000));
+      expect(bubbleInk(const ui.Color(0xFF202040)), const ui.Color(0xFFFFFFFF));
+    });
+
+    test('a block takes its lines\' usual colour, and keeps it stored', () {
+      const cream = ui.Color(0xFFFAF0C8);
+      final blocks = groupLines([
+        const OcrLine(
+          rect: ui.Rect.fromLTWH(10, 10, 80, 20),
+          text: 'HELLO',
+          background: cream,
+          flat: true,
+        ),
+        const OcrLine(
+          rect: ui.Rect.fromLTWH(10, 32, 80, 20),
+          text: 'THERE',
+          background: ui.Color(0xFFF8EEC6),
+          flat: true,
+        ),
+        const OcrLine(
+          rect: ui.Rect.fromLTWH(10, 54, 80, 20),
+          text: 'FRIEND',
+          background: cream,
+          flat: false,
+        ),
+      ]);
+      expect(blocks, hasLength(1));
+      expect(blocks.single.background, cream);
+      expect(blocks.single.flat, isTrue);
+
+      final stored = TextBlock.fromJson(
+        TextBlock(
+          left: 0,
+          top: 0,
+          right: 1,
+          bottom: 1,
+          text: 'Halo',
+          background: cream.toARGB32(),
+          flat: true,
+        ).toJson(),
+      );
+      expect(stored.background, cream.toARGB32());
+      expect(stored.flat, isTrue);
+      const old = TextBlock(left: 0, top: 0, right: 1, bottom: 1, text: 'x');
+      expect(TextBlock.fromJson(old.toJson()).background, isNull);
     });
   });
 }

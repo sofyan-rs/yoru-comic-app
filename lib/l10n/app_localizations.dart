@@ -3092,6 +3092,24 @@ abstract class AppLocalizations {
   /// **'Import…'**
   String get translateFontImport;
 
+  /// No description provided for @translateFontBundled.
+  ///
+  /// In en, this message translates to:
+  /// **'Bundled'**
+  String get translateFontBundled;
+
+  /// No description provided for @translateFontImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported'**
+  String get translateFontImported;
+
+  /// No description provided for @translateFontSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Hey! What are you doing?!'**
+  String get translateFontSample;
+
   /// No description provided for @translateScript.
   ///
   /// In en, this message translates to:
@@ -3101,7 +3119,7 @@ abstract class AppLocalizations {
   /// No description provided for @translateScriptCjk.
   ///
   /// In en, this message translates to:
-  /// **'Japanese · Chinese · English'**
+  /// **'Japanese · Chinese'**
   String get translateScriptCjk;
 
   /// No description provided for @translateScriptKorean.
@@ -3119,7 +3137,7 @@ abstract class AppLocalizations {
   /// No description provided for @translateScriptHint.
   ///
   /// In en, this message translates to:
-  /// **'Read on this device. Auto goes by the source\'s language. Its reading model (about 25 MB) is downloaded the first time.'**
+  /// **'Read on this device. Auto goes by the source\'s language; pick one when a source\'s pages are in another. Its reading model (about 25 MB, Japanese manga another 21 MB) is downloaded the first time.'**
   String get translateScriptHint;
 
   /// No description provided for @translateNotes.
@@ -3140,6 +3158,12 @@ abstract class AppLocalizations {
   /// **'Show translation'**
   String get showTranslation;
 
+  /// No description provided for @translateAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get translateAdvanced;
+
   /// No description provided for @translateScriptAuto.
   ///
   /// In en, this message translates to:
@@ -3158,11 +3182,11 @@ abstract class AppLocalizations {
   /// **'Server'**
   String get translateEngineServer;
 
-  /// No description provided for @translateMlKitHint.
+  /// No description provided for @translateGoogleHint.
   ///
   /// In en, this message translates to:
-  /// **'Google\'s offline translation: fast, free and light, but plainer than an AI model; it cannot fix misread text or follow notes. Its language packs (about 30 MB each) download the first time. The comic\'s language comes from its source.'**
-  String get translateMlKitHint;
+  /// **'Google Translate\'s free web service: no key and nothing to download, but plainer than an AI model; it cannot fix misread text or follow notes, and Google may slow it down when used a lot. Needs internet. The comic\'s language comes from its source.'**
+  String get translateGoogleHint;
 
   /// No description provided for @translateScriptEnglish.
   ///
@@ -3455,7 +3479,7 @@ abstract class AppLocalizations {
   /// No description provided for @libraryMenuDescription.
   ///
   /// In en, this message translates to:
-  /// **'Import comics, categories, downloads, cache'**
+  /// **'Import comics, categories, backup, cache'**
   String get libraryMenuDescription;
 
   /// No description provided for @backupMenuDescription.
@@ -3469,6 +3493,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Theme, language, animation and sound'**
   String get appearanceMenuDescription;
+
+  /// No description provided for @translateStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Translations'**
+  String get translateStorage;
+
+  /// No description provided for @translateStorageDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Translated chapters and OCR models'**
+  String get translateStorageDescription;
+
+  /// No description provided for @translateStorageChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'Translated chapters'**
+  String get translateStorageChapters;
+
+  /// No description provided for @translateStorageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No translated chapters yet'**
+  String get translateStorageEmpty;
+
+  /// No description provided for @translateStorageEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapters you translate in the reader show up here.'**
+  String get translateStorageEmptyHint;
+
+  /// No description provided for @translateStorageSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get translateStorageSize;
+
+  /// No description provided for @translateStoragePages.
+  ///
+  /// In en, this message translates to:
+  /// **'{pages} pages · {size}'**
+  String translateStoragePages(int pages, String size);
+
+  /// No description provided for @translateStorageComic.
+  ///
+  /// In en, this message translates to:
+  /// **'{chapters} chapters · {size}'**
+  String translateStorageComic(int chapters, String size);
+
+  /// No description provided for @translateStorageClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get translateStorageClearAll;
+
+  /// No description provided for @translateStorageClearAllConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete every stored translation? Pages are translated again when you read them with translation on.'**
+  String get translateStorageClearAllConfirm;
+
+  /// No description provided for @translateStorageRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete translation'**
+  String get translateStorageRemove;
+
+  /// No description provided for @translateStorageRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Its pages are translated again when you read them with translation on.'**
+  String get translateStorageRemoveConfirm;
+
+  /// No description provided for @translateOcrModels.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR models'**
+  String get translateOcrModels;
+
+  /// No description provided for @translateOcrModelsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded again when needed'**
+  String get translateOcrModelsHint;
+
+  /// No description provided for @translateOcrModelsDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'They\'re downloaded again the next time a page is translated.'**
+  String get translateOcrModelsDeleteConfirm;
+
+  /// No description provided for @translateStorageDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get translateStorageDeleted;
+
+  /// No description provided for @translateStorageLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'{pages} pages · {size} · {languages}'**
+  String translateStorageLanguages(int pages, String size, String languages);
+
+  /// No description provided for @translateOpenIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in which language?'**
+  String get translateOpenIn;
+
+  /// No description provided for @translateOpenInHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored in {stored}. Translating into {current} uses tokens again.'**
+  String translateOpenInHint(String stored, String current);
+
+  /// No description provided for @translateReadIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Read in {language}'**
+  String translateReadIn(String language);
+
+  /// No description provided for @translateInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate into {language}'**
+  String translateInto(String language);
+
+  /// No description provided for @translateTextSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size'**
+  String get translateTextSize;
+
+  /// No description provided for @translateTextSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get translateTextSmall;
+
+  /// No description provided for @translateTextNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get translateTextNormal;
+
+  /// No description provided for @translateTextLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get translateTextLarge;
+
+  /// No description provided for @collection.
+  ///
+  /// In en, this message translates to:
+  /// **'Collection'**
+  String get collection;
+
+  /// No description provided for @comics.
+  ///
+  /// In en, this message translates to:
+  /// **'Comics'**
+  String get comics;
+
+  /// No description provided for @storage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get storage;
+
+  /// No description provided for @translateSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up translation'**
+  String get translateSetUp;
+
+  /// No description provided for @translateSetUpHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a server and model, or Google Translate, to translate pages.'**
+  String get translateSetUpHint;
+
+  /// No description provided for @translateSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation settings'**
+  String get translateSettings;
 }
 
 class _AppLocalizationsDelegate

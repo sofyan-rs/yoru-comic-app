@@ -604,18 +604,22 @@
   "translateFontHint": "Import a .ttf or .otf you have a licence for",
   "translateFontInvalid": "Not a .ttf or .otf font",
   "translateFontImport": "Import…",
+  "translateFontBundled": "Bundled",
+  "translateFontImported": "Imported",
+  "translateFontSample": "Hey! What are you doing?!",
   "translateScript": "Text in pages",
-  "translateScriptCjk": "Japanese · Chinese · English",
+  "translateScriptCjk": "Japanese · Chinese",
   "translateScriptKorean": "Korean",
   "translateScriptLatin": "Other Latin letters",
-  "translateScriptHint": "Read on this device. Auto goes by the source's language. Its reading model (about 25 MB) is downloaded the first time.",
+  "translateScriptHint": "Read on this device. Auto goes by the source's language; pick one when a source's pages are in another. Its reading model (about 25 MB, Japanese manga another 21 MB) is downloaded the first time.",
   "translateNotes": "Translation notes",
   "translateNotesHint": "Optional, e.g. keep attack names in English",
   "showTranslation": "Show translation",
+  "translateAdvanced": "Advanced",
   "translateScriptAuto": "Auto",
   "translateEngine": "Translated by",
   "translateEngineServer": "Server",
-  "translateMlKitHint": "Google's offline translation: fast, free and light, but plainer than an AI model; it cannot fix misread text or follow notes. Its language packs (about 30 MB each) download the first time. The comic's language comes from its source.",
+  "translateGoogleHint": "Google Translate's free web service: no key and nothing to download, but plainer than an AI model; it cannot fix misread text or follow notes, and Google may slow it down when used a lot. Needs internet. The comic's language comes from its source.",
   "translateScriptEnglish": "English",
   "translateCustomServer": "Custom",
   "translateTest": "Test",
@@ -704,7 +708,95 @@
   "coverAnimationDescription": "The cover flies into a comic's details when you open it",
   "settings": "Settings",
   "sourcesMenuDescription": "Extensions, source migration, DNS over HTTPS",
-  "libraryMenuDescription": "Import comics, categories, downloads, cache",
+  "libraryMenuDescription": "Import comics, categories, backup, cache",
   "backupMenuDescription": "Back up, restore, import from other apps",
-  "appearanceMenuDescription": "Theme, language, animation and sound"
+  "appearanceMenuDescription": "Theme, language, animation and sound",
+  "translateStorage": "Translations",
+  "translateStorageDescription": "Translated chapters and OCR models",
+  "translateStorageChapters": "Translated chapters",
+  "translateStorageEmpty": "No translated chapters yet",
+  "translateStorageEmptyHint": "Chapters you translate in the reader show up here.",
+  "translateStorageSize": "Storage",
+  "translateStoragePages": "{pages} pages · {size}",
+  "@translateStoragePages": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "translateStorageComic": "{chapters} chapters · {size}",
+  "@translateStorageComic": {
+    "placeholders": {
+      "chapters": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "translateStorageClearAll": "Delete all",
+  "translateStorageClearAllConfirm": "Delete every stored translation? Pages are translated again when you read them with translation on.",
+  "translateStorageRemove": "Delete translation",
+  "translateStorageRemoveConfirm": "Its pages are translated again when you read them with translation on.",
+  "translateOcrModels": "OCR models",
+  "translateOcrModelsHint": "Downloaded again when needed",
+  "translateOcrModelsDeleteConfirm": "They're downloaded again the next time a page is translated.",
+  "translateStorageDeleted": "Deleted",
+  "translateStorageLanguages": "{pages} pages · {size} · {languages}",
+  "@translateStorageLanguages": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      },
+      "languages": {
+        "type": "String"
+      }
+    }
+  },
+  "translateOpenIn": "Open in which language?",
+  "translateOpenInHint": "Stored in {stored}. Translating into {current} uses tokens again.",
+  "@translateOpenInHint": {
+    "placeholders": {
+      "stored": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "translateReadIn": "Read in {language}",
+  "@translateReadIn": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "translateInto": "Translate into {language}",
+  "@translateInto": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "translateTextSize": "Text size",
+  "translateTextSmall": "Small",
+  "translateTextNormal": "Normal",
+  "translateTextLarge": "Large",
+  "collection": "Collection",
+  "comics": "Comics",
+  "storage": "Storage",
+  "translateSetUp": "Set up translation",
+  "translateSetUpHint": "Choose a server and model, or Google Translate, to translate pages.",
+  "translateSettings": "Translation settings"
 }

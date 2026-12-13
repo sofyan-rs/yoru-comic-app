@@ -1621,10 +1621,19 @@ class AppLocalizationsId extends AppLocalizations {
   String get translateFontImport => 'Impor…';
 
   @override
+  String get translateFontBundled => 'Bawaan';
+
+  @override
+  String get translateFontImported => 'Diimpor';
+
+  @override
+  String get translateFontSample => 'Hei! Kamu lagi ngapain?!';
+
+  @override
   String get translateScript => 'Teks di halaman';
 
   @override
-  String get translateScriptCjk => 'Jepang · Mandarin · Inggris';
+  String get translateScriptCjk => 'Jepang · Mandarin';
 
   @override
   String get translateScriptKorean => 'Korea';
@@ -1634,7 +1643,7 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get translateScriptHint =>
-      'Dibaca di perangkat ini. Otomatis memilih sesuai bahasa source. Model pembacanya (sekitar 25 MB) diunduh saat pertama dipakai.';
+      'Dibaca di perangkat ini. Otomatis memilih sesuai bahasa source; pilih manual kalau halaman source-nya berbahasa lain. Model pembacanya (sekitar 25 MB, manga Jepang tambah 21 MB) diunduh saat pertama dipakai.';
 
   @override
   String get translateNotes => 'Catatan terjemahan';
@@ -1647,6 +1656,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get showTranslation => 'Tampilkan terjemahan';
 
   @override
+  String get translateAdvanced => 'Lanjutan';
+
+  @override
   String get translateScriptAuto => 'Otomatis';
 
   @override
@@ -1656,8 +1668,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get translateEngineServer => 'Server';
 
   @override
-  String get translateMlKitHint =>
-      'Terjemahan offline dari Google: cepat, gratis, dan ringan, tapi lebih kaku dari model AI; tidak bisa membetulkan salah baca atau mengikuti catatan. Paket bahasanya (sekitar 30 MB) diunduh saat pertama dipakai. Bahasa komik diambil dari source-nya.';
+  String get translateGoogleHint =>
+      'Layanan web gratis Google Translate: tanpa key dan tanpa unduhan, tapi lebih kaku dari model AI; tidak bisa membetulkan salah baca atau mengikuti catatan, dan Google bisa membatasinya kalau dipakai banyak. Butuh internet. Bahasa komik diambil dari source-nya.';
 
   @override
   String get translateScriptEnglish => 'Inggris';
@@ -1828,7 +1840,7 @@ class AppLocalizationsId extends AppLocalizations {
       'Ekstensi, pindah sumber, DNS over HTTPS';
 
   @override
-  String get libraryMenuDescription => 'Impor komik, kategori, unduhan, cache';
+  String get libraryMenuDescription => 'Impor komik, kategori, cadangan, cache';
 
   @override
   String get backupMenuDescription =>
@@ -1836,4 +1848,114 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get appearanceMenuDescription => 'Tema, bahasa, animasi dan suara';
+
+  @override
+  String get translateStorage => 'Terjemahan';
+
+  @override
+  String get translateStorageDescription => 'Chapter terjemahan dan model OCR';
+
+  @override
+  String get translateStorageChapters => 'Chapter diterjemahkan';
+
+  @override
+  String get translateStorageEmpty => 'Belum ada chapter yang diterjemahkan';
+
+  @override
+  String get translateStorageEmptyHint =>
+      'Chapter yang kamu terjemahkan di reader muncul di sini.';
+
+  @override
+  String get translateStorageSize => 'Penyimpanan';
+
+  @override
+  String translateStoragePages(int pages, String size) {
+    return '$pages halaman · $size';
+  }
+
+  @override
+  String translateStorageComic(int chapters, String size) {
+    return '$chapters chapter · $size';
+  }
+
+  @override
+  String get translateStorageClearAll => 'Hapus semua';
+
+  @override
+  String get translateStorageClearAllConfirm =>
+      'Hapus semua terjemahan tersimpan? Halaman diterjemahkan ulang saat dibaca dengan terjemahan aktif.';
+
+  @override
+  String get translateStorageRemove => 'Hapus terjemahan';
+
+  @override
+  String get translateStorageRemoveConfirm =>
+      'Halamannya diterjemahkan ulang saat dibaca dengan terjemahan aktif.';
+
+  @override
+  String get translateOcrModels => 'Model OCR';
+
+  @override
+  String get translateOcrModelsHint => 'Diunduh lagi saat dibutuhkan';
+
+  @override
+  String get translateOcrModelsDeleteConfirm =>
+      'Model diunduh lagi saat halaman berikutnya diterjemahkan.';
+
+  @override
+  String get translateStorageDeleted => 'Dihapus';
+
+  @override
+  String translateStorageLanguages(int pages, String size, String languages) {
+    return '$pages halaman · $size · $languages';
+  }
+
+  @override
+  String get translateOpenIn => 'Buka dalam bahasa apa?';
+
+  @override
+  String translateOpenInHint(String stored, String current) {
+    return 'Tersimpan dalam $stored. Menerjemahkan ke $current memakai token lagi.';
+  }
+
+  @override
+  String translateReadIn(String language) {
+    return 'Baca dalam $language';
+  }
+
+  @override
+  String translateInto(String language) {
+    return 'Terjemahkan ke $language';
+  }
+
+  @override
+  String get translateTextSize => 'Ukuran teks';
+
+  @override
+  String get translateTextSmall => 'Kecil';
+
+  @override
+  String get translateTextNormal => 'Normal';
+
+  @override
+  String get translateTextLarge => 'Besar';
+
+  @override
+  String get collection => 'Koleksi';
+
+  @override
+  String get comics => 'Komik';
+
+  @override
+  String get storage => 'Penyimpanan';
+
+  @override
+  String get translateSetUp => 'Atur terjemahan';
+
+  @override
+  String get translateSetUpHint =>
+      'Pilih server dan model, atau Google Translate, untuk menerjemahkan halaman.';
+
+  @override
+  String get translateSettings => 'Setting terjemahan';
 }

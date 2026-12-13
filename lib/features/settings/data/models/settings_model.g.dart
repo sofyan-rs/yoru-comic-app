@@ -83,6 +83,7 @@ SettingsModel _$SettingsModelFromJson(Map<String, dynamic> json) =>
       translateNotes: json['translateNotes'] as String? ?? '',
       translateScript: json['translateScript'] as String? ?? 'auto',
       translateUppercase: json['translateUppercase'] as bool? ?? true,
+      translateTextSize: (json['translateTextSize'] as num?)?.toInt() ?? 100,
       translateFontPath: json['translateFontPath'] as String? ?? '',
       translateMode: json['translateMode'] as String? ?? 'chapter',
       translateAskEachChapter:
@@ -119,6 +120,7 @@ Map<String, dynamic> _$SettingsModelToJson(SettingsModel instance) =>
       'translateNotes': instance.translateNotes,
       'translateScript': instance.translateScript,
       'translateUppercase': instance.translateUppercase,
+      'translateTextSize': instance.translateTextSize,
       'translateFontPath': instance.translateFontPath,
       'translateMode': instance.translateMode,
       'translateAskEachChapter': instance.translateAskEachChapter,

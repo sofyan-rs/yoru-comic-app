@@ -34,6 +34,7 @@ class SettingsModel {
     this.translateNotes = '',
     this.translateScript = 'auto',
     this.translateUppercase = true,
+    this.translateTextSize = 100,
     this.translateFontPath = '',
     this.translateMode = 'chapter',
     this.translateAskEachChapter = false,
@@ -67,6 +68,7 @@ class SettingsModel {
     translateNotes: e.translateNotes,
     translateScript: e.translateScript,
     translateUppercase: e.translateUppercase,
+    translateTextSize: e.translateTextSize,
     translateFontPath: e.translateFontPath,
     translateMode: e.translateMode,
     translateAskEachChapter: e.translateAskEachChapter,
@@ -120,6 +122,7 @@ class SettingsModel {
   final String translateNotes;
   final String translateScript;
   final bool translateUppercase;
+  final int translateTextSize;
   final String translateFontPath;
   final String translateMode;
   final bool translateAskEachChapter;
@@ -154,6 +157,7 @@ class SettingsModel {
     translateNotes: translateNotes,
     translateScript: translateScript,
     translateUppercase: translateUppercase,
+    translateTextSize: translateTextSize,
     translateFontPath: translateFontPath,
     translateMode: translateMode,
     translateAskEachChapter: translateAskEachChapter,

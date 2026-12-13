@@ -43,6 +43,23 @@ ThemeData dotlineTheme(DotlineColors c, Brightness brightness) {
         )
         .apply(bodyColor: c.ink, displayColor: c.ink),
     iconTheme: IconThemeData(color: c.ink, size: DotSize.icon),
+    // Fields: filled and rounded (DotFieldBox draws the same).
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: c.surfaceRaised,
+      hintStyle: DotlineText.body.copyWith(color: c.inkFaint),
+      errorStyle: DotlineText.bodyS.copyWith(color: c.accentText),
+      errorMaxLines: 3,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      suffixIconColor: c.inkMuted,
+      // No outline until focused: the fill alone shows the field.
+      border: _fieldBorder(Colors.transparent),
+      enabledBorder: _fieldBorder(Colors.transparent),
+      disabledBorder: _fieldBorder(Colors.transparent),
+      focusedBorder: _fieldBorder(c.lineStrong, DotSize.stroke),
+      errorBorder: _fieldBorder(c.accentText),
+      focusedErrorBorder: _fieldBorder(c.accentText, DotSize.stroke),
+    ),
     dividerTheme: DividerThemeData(color: c.line, thickness: 1, space: 1),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: c.ink),
     appBarTheme: AppBarTheme(
@@ -105,3 +122,9 @@ abstract final class DotlineThemes {
   static final dark = dotlineTheme(DotlineColors.dark, Brightness.dark);
   static final light = dotlineTheme(DotlineColors.light, Brightness.light);
 }
+
+OutlineInputBorder _fieldBorder(Color color, [double width = 1]) =>
+    OutlineInputBorder(
+      borderRadius: BorderRadius.circular(DotRadius.l),
+      borderSide: BorderSide(color: color, width: width),
+    );

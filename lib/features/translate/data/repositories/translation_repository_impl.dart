@@ -70,11 +70,13 @@ class TranslationRepositoryImpl implements TranslationRepository {
 
   @override
   Future<PageTranslation?> cached(String pageId, TranslatorConfig config) =>
-      _cache.get(_key(pageId, config));
+      _cache.get(pageId, _key(pageId, config));
 
   @override
   Future<void> forget(Iterable<String> pageIds, TranslatorConfig config) =>
-      Future.wait([for (final id in pageIds) _cache.remove(_key(id, config))]);
+      Future.wait([
+        for (final id in pageIds) _cache.remove(id, _key(id, config)),
+      ]);
 
   @override
   Future<Either<Failure, PageTranslation>> translate({
@@ -141,14 +143,14 @@ class TranslationRepositoryImpl implements TranslationRepository {
   ) async {
     final todo = <_Pending>[];
     for (final p in pages) {
-      if (await _cache.get(p.key) case final stored?) {
+      if (await _cache.get(p.page.pageId, p.key) case final stored?) {
         p.done.complete(right(stored));
       } else {
         todo.add(p);
       }
     }
     if (todo.isEmpty) return;
-    final local = config.mlKit || _isLocal(config.baseUrl);
+    final local = !config.googleTranslate && _isLocal(config.baseUrl);
     final result = await runRemote(_networkInfo, offline: local, () async {
       final watch = Stopwatch()..start();
       final sources = [
@@ -157,6 +159,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
             p.page.pageId,
             p.page.readImage,
             config.script,
+            config.reader,
             config.joinPages ? p.page.readPrevious : null,
           ),
       ];
@@ -204,7 +207,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
         continue;
       }
       final empty = PageTranslation(aspect: p.source.aspect, blocks: const []);
-      await _cache.put(p.pending.key, empty);
+      await _cache.put(p.pending.page.pageId, p.pending.key, empty);
       if (!p.pending.done.isCompleted) p.pending.done.complete(right(empty));
     }
     if (withText.isEmpty) return;
@@ -226,7 +229,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
         translations.sublist(at, at + n),
       );
       at += n;
-      await _cache.put(p.pending.key, translation);
+      await _cache.put(p.pending.page.pageId, p.pending.key, translation);
       if (!p.pending.done.isCompleted) {
         p.pending.done.complete(right(translation));
       }
@@ -292,15 +295,15 @@ class TranslationRepositoryImpl implements TranslationRepository {
     for (final (i, page) in pages.indexed) {
       final pending = mine[page.pageId];
       if (pending == null) continue;
-      if (await _cache.get(pending.key) case final stored?) {
+      if (await _cache.get(page.pageId, pending.key) case final stored?) {
         pending.done.complete(right(stored));
       } else {
         todo.add(i);
       }
     }
 
-    final local = config.mlKit || _isLocal(config.baseUrl);
-    final useGlossary = !config.mlKit && config.comicKey.isNotEmpty;
+    final local = !config.googleTranslate && _isLocal(config.baseUrl);
+    final useGlossary = !config.googleTranslate && config.comicKey.isNotEmpty;
     var glossary = _glossaryOf(config);
     final requests = <Future<void>>[];
 
@@ -342,6 +345,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
             page.pageId,
             page.readImage,
             config.script,
+            config.reader,
             config.joinPages ? page.readPrevious : null,
           ),
         );
@@ -383,10 +387,10 @@ class TranslationRepositoryImpl implements TranslationRepository {
     run._set(run.progress.copyWith(finished: true));
   }
 
-  /// The glossary of [config]'s comic, or none (ML Kit, or a comic not
+  /// The glossary of [config]'s comic, or none (Google Translate, or a comic not
   /// known).
   List<GlossaryEntry> _glossaryOf(TranslatorConfig config) =>
-      config.mlKit || config.comicKey.isEmpty
+      config.googleTranslate || config.comicKey.isEmpty
       ? const []
       : _glossary.get(config.comicKey, config.language);
 
@@ -451,6 +455,8 @@ class TranslationRepositoryImpl implements TranslationRepository {
               dark: b.dark,
               vertical: b.vertical,
               balloon: b.balloon,
+              background: b.background,
+              flat: b.flat,
             ),
       ],
     );
@@ -469,21 +475,22 @@ class TranslationRepositoryImpl implements TranslationRepository {
     String? previousPageId,
     Future<Uint8List> Function()? readPrevious,
   ) async {
-    if (await _cache.get(key) case final stored?) return right(stored);
-    final local = config.mlKit || _isLocal(config.baseUrl);
+    if (await _cache.get(pageId, key) case final stored?) return right(stored);
+    final local = !config.googleTranslate && _isLocal(config.baseUrl);
     return runRemote(_networkInfo, offline: local, () async {
       final watch = Stopwatch()..start();
       final source = await _source(
         pageId,
         readImage,
         config.script,
+        config.reader,
         config.joinPages ? readPrevious : null,
       );
       final read = watch.elapsedMilliseconds;
       // Nothing to translate: no request, no waiting for the page before.
       if (source.blocks.isEmpty) {
         final empty = PageTranslation(aspect: source.aspect, blocks: const []);
-        await _cache.put(key, empty);
+        await _cache.put(pageId, key, empty);
         return empty;
       }
       final context = await _context(previousPageId, config);
@@ -498,7 +505,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
         'translated in ${watch.elapsedMilliseconds - read} ms',
       );
       final translation = _translated(source, translations);
-      await _cache.put(key, translation);
+      await _cache.put(pageId, key, translation);
       return translation;
     });
   }
@@ -513,12 +520,15 @@ class TranslationRepositoryImpl implements TranslationRepository {
   Future<PageTranslation> _source(
     String pageId,
     Future<Uint8List> Function() readImage,
-    OcrScript script, [
+    OcrScript script,
+    OcrModel reader, [
     Future<Uint8List> Function()? readPrevious,
   ]) async {
     final key =
-        '$_ocrVersion|$pageId|${script.name}${readPrevious == null ? '' : '|j'}';
-    if (await _cache.get(key) case final stored?) return stored;
+        '$_ocrVersion|$pageId|${script.name}'
+        '${reader == OcrModel.standard ? '' : '|${reader.name}'}'
+        '${readPrevious == null ? '' : '|j'}';
+    if (await _cache.get(pageId, key) case final stored?) return stored;
     Uint8List? above;
     if (readPrevious != null) {
       try {
@@ -528,7 +538,12 @@ class TranslationRepositoryImpl implements TranslationRepository {
         debugPrint('Translate: page before unreadable: $e');
       }
     }
-    final page = await _ocr.read(await readImage(), script, above: above);
+    final page = await _ocr.read(
+      await readImage(),
+      script,
+      model: reader,
+      above: above,
+    );
     final source = PageTranslation(
       aspect: page.height / page.width,
       blocks: [
@@ -555,10 +570,12 @@ class TranslationRepositoryImpl implements TranslationRepository {
                 ),
                 null => null,
               },
+              background: b.background?.toARGB32(),
+              flat: b.flat,
             ),
       ],
     );
-    await _cache.put(key, source);
+    await _cache.put(pageId, key, source);
     return source;
   }
 
@@ -576,7 +593,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
           .timeout(const Duration(seconds: 60))
           .then((_) {}, onError: (Object _) {});
     }
-    final previous = await _cache.get(key);
+    final previous = await _cache.get(previousPageId, key);
     if (previous == null) return const [];
     final lines = previous.blocks.map((b) => b.text).toList();
     return [

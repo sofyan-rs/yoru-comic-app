@@ -139,7 +139,8 @@ abstract class AppSettings with _$AppSettings {
     @Default('') String translateLanguage,
 
     /// What translates pages: `api` (an OpenAI-compatible server) or
-    /// `mlkit` (Google's ML Kit translation, offline).
+    /// `google` (Google Translate's free endpoint; `mlkit`, from before,
+    /// reads as it).
     @Default('api') String translateEngine,
 
     /// The user's own instructions for the translations (forms of address,
@@ -153,6 +154,10 @@ abstract class AppSettings with _$AppSettings {
 
     /// Translations lettered in capitals, as comics usually are.
     @Default(true) bool translateUppercase,
+
+    /// Size of the translations' lettering, in percent of the size that
+    /// matches the original letters.
+    @Default(100) int translateTextSize,
 
     /// A font file the user imported for the translations (stored in the
     /// app's support directory); empty for the bundled Comic Neue.

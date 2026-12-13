@@ -9,7 +9,10 @@ import 'package:yoru/features/settings/presentation/pages/settings_pages.dart';
 import 'package:yoru/features/settings/presentation/widgets/app_info.dart';
 import 'package:yoru/features/source/presentation/bloc/sources_cubit.dart';
 import 'package:yoru/features/sync/presentation/widgets/sync_section.dart';
+import 'package:yoru/features/download/presentation/bloc/download_cubit.dart';
+import 'package:yoru/features/download/presentation/pages/downloads_screen.dart';
 import 'package:yoru/features/translate/presentation/pages/translate_settings_screen.dart';
+import 'package:yoru/features/translate/presentation/pages/translation_storage_screen.dart';
 import 'package:yoru/features/update/presentation/bloc/update_cubit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -17,7 +20,8 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// More: incognito mode, then one row per settings group (Sources,
-/// Library, Translation, Backup, Appearance), each opening its own screen,
+/// Data & storage, Appearance; COLLECTION above them: downloads and
+/// translated chapters), each opening its own screen,
 /// SYNC (Google Drive) and ABOUT (updates, the app, bug reports).
 class Settings extends StatelessWidget {
   const Settings({super.key, this.appVersion = ''});
@@ -54,6 +58,9 @@ class Settings extends StatelessWidget {
     final translateLabel = context.select<SettingsCubit, String>(
       (s) => translateSettingLabel(s.state),
     );
+    final downloadedBytes = context.select<DownloadCubit, int>(
+      (d) => d.state.totalBytes,
+    );
     final themeMode = context.select<SettingsCubit, AppThemeMode>(
       (s) => s.state.themeMode,
     );
@@ -87,6 +94,33 @@ class Settings extends StatelessWidget {
           ),
         ),
         const SizedBox(height: DotSpace.s3),
+        SectionLabel(label: AppText.t.collection),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: DotSpace.s4),
+          child: ListGroup(
+            children: [
+              ListRow(
+                icon: LucideIcons300.download,
+                title: AppText.t.downloads,
+                subtitle: AppText.t.downloadsDescription,
+                value: downloadedBytes == 0
+                    ? null
+                    : formatBytes(downloadedBytes),
+                showChevron: true,
+                onTap: () => DownloadsScreen.open(context),
+              ),
+              ListRow(
+                icon: LucideIcons300.languages,
+                title: AppText.t.translateStorage,
+                subtitle: AppText.t.translatePagesDescription,
+                value: translateLabel,
+                showChevron: true,
+                onTap: () => TranslationStorageScreen.open(context),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: DotSpace.s3),
         SectionLabel(label: AppText.t.settings),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: DotSpace.s4),
@@ -108,21 +142,6 @@ class Settings extends StatelessWidget {
                 subtitle: AppText.t.libraryMenuDescription,
                 showChevron: true,
                 onTap: () => open(AppText.t.library, const LibrarySettings()),
-              ),
-              ListRow(
-                icon: LucideIcons300.languages,
-                title: AppText.t.translation,
-                subtitle: AppText.t.translatePagesDescription,
-                value: translateLabel,
-                showChevron: true,
-                onTap: () => TranslateSettingsScreen.open(context),
-              ),
-              ListRow(
-                icon: LucideIcons300.hardDrive,
-                title: AppText.t.backup,
-                subtitle: AppText.t.backupMenuDescription,
-                showChevron: true,
-                onTap: () => open(AppText.t.backup, const BackupSettings()),
               ),
               ListRow(
                 icon: LucideIcons300.palette,

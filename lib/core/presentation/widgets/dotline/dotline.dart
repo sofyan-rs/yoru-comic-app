@@ -14,6 +14,7 @@ export 'dot_meter.dart';
 export 'dot_sheet.dart';
 export 'dot_switch.dart';
 export 'empty_state.dart';
+export 'field_box.dart';
 export 'floating_nav_bar.dart';
 export 'list_group.dart';
 export 'pressable.dart';
