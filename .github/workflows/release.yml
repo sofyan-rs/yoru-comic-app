@@ -182,6 +182,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # flutter-action unzips the SDK with unzip, which windows-latest's Git
+      # Bash no longer has.
+      - name: Install unzip
+        shell: pwsh
+        run: choco install unzip --no-progress -y
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
