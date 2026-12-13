@@ -1652,7 +1652,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get translateScript => 'Text in pages';
 
   @override
-  String get translateScriptCjk => 'Japanese · Chinese · English';
+  String get translateScriptCjk => 'Japanese · Chinese';
 
   @override
   String get translateScriptKorean => 'Korean';
@@ -1662,20 +1662,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get translateScriptHint =>
-      'Read on this device. Auto goes by the source\'s language. Its reading model (about 25 MB) is downloaded the first time.';
-
-  @override
-  String get translateOcrModel => 'Reading model';
-
-  @override
-  String get translateOcrModelStandard => 'Standard';
-
-  @override
-  String get translateOcrModelManga => 'Japanese manga';
-
-  @override
-  String get translateOcrModelHint =>
-      'Japanese manga reads manga lettering (vertical text, small kana) better; Japanese pages only, Chinese keeps the standard model. Downloads about 21 MB the first time.';
+      'Read on this device. Auto goes by the source\'s language; pick one when a source\'s pages are in another. Its reading model (about 25 MB, Japanese manga another 21 MB) is downloaded the first time.';
 
   @override
   String get translateNotes => 'Translation notes';
@@ -1688,6 +1675,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showTranslation => 'Show translation';
 
   @override
+  String get translateAdvanced => 'Advanced';
+
+  @override
   String get translateScriptAuto => 'Auto';
 
   @override
@@ -1697,8 +1687,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get translateEngineServer => 'Server';
 
   @override
-  String get translateMlKitHint =>
-      'Google\'s offline translation: fast, free and light, but plainer than an AI model; it cannot fix misread text or follow notes. Its language packs (about 30 MB each) download the first time. The comic\'s language comes from its source.';
+  String get translateGoogleHint =>
+      'Google Translate\'s free web service: no key and nothing to download, but plainer than an AI model; it cannot fix misread text or follow notes, and Google may slow it down when used a lot. Needs internet. The comic\'s language comes from its source.';
 
   @override
   String get translateScriptEnglish => 'English';
@@ -1992,7 +1982,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get translateSetUpHint =>
-      'Choose a server and model, or ML Kit, to translate pages.';
+      'Choose a server and model, or Google Translate, to translate pages.';
 
   @override
   String get translateSettings => 'Translation settings';

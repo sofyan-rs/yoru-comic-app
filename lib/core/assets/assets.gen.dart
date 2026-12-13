@@ -34,11 +34,8 @@ class $AssetsImagesGen {
   AssetGenImage get splashArt =>
       const AssetGenImage('assets/images/splash-art.webp');
 
-  /// File path: assets/images/splash.png
-  AssetGenImage get splash => const AssetGenImage('assets/images/splash.png');
-
   /// List of all assets
-  List<AssetGenImage> get values => [lalala, splashArt, splash];
+  List<AssetGenImage> get values => [lalala, splashArt];
 }
 
 class $AssetsSoundsGen {

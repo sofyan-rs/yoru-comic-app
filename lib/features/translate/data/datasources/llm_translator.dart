@@ -3,12 +3,11 @@ import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:injectable/injectable.dart';
 import 'package:yoru/core/constants/texts.dart';
 import 'package:yoru/core/di/register_module.dart';
 import 'package:yoru/core/error/exceptions.dart';
-import 'package:yoru/features/translate/data/device/mlkit_translation.dart';
+import 'package:yoru/features/translate/data/datasources/google_translation.dart';
 import 'package:yoru/features/translate/domain/entities/glossary.dart';
 import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 
@@ -39,10 +38,10 @@ abstract interface class LlmTranslator {
 
 @LazySingleton(as: LlmTranslator)
 class LlmTranslatorImpl implements LlmTranslator {
-  LlmTranslatorImpl(@Named(filesDio) this._dio, this._mlKit);
+  LlmTranslatorImpl(@Named(filesDio) this._dio, this._google);
 
   final Dio _dio;
-  final MlKitTranslation _mlKit;
+  final GoogleTranslation _google;
 
   /// `<baseUrl>|<model>` pairs that answered 400 to [noThinking]'s fields.
   final _thinkingRefused = <String>{};
@@ -103,14 +102,8 @@ class LlmTranslatorImpl implements LlmTranslator {
     List<GlossaryEntry> glossary = const [],
   }) async {
     if (texts.isEmpty) return const [];
-    if (config.mlKit) {
-      try {
-        return await _mlKit.translate(texts, config: config);
-      } on StateError catch (e) {
-        throw ServerException(e.message);
-      } on PlatformException catch (e) {
-        throw ServerException('ML Kit: ${e.message}');
-      }
+    if (config.googleTranslate) {
+      return _google.translate(texts, config: config);
     }
     final first = await _ask(texts, config, context, glossary);
     final missing = [
@@ -181,7 +174,7 @@ class LlmTranslatorImpl implements LlmTranslator {
     required TranslatorConfig config,
     List<GlossaryEntry> known = const [],
   }) async {
-    if (texts.isEmpty || config.mlKit) return const [];
+    if (texts.isEmpty || config.googleTranslate) return const [];
     final content = await _chat(
       config,
       system: glossaryPrompt(config.language, comic: config.comic),

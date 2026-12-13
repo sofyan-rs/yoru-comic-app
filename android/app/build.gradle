@@ -96,6 +96,21 @@ androidComponents {
     }
 }
 
+// Files packages bundle that the Android app never reads: flutter_avif_web's
+// WebAssembly (web only) and the Lucide icon fonts other than the 300
+// weight the app uses (only fonts it references are tree-shaken; the
+// engine loads a font only when its family is asked for).
+tasks.matching { it.name.startsWith('copyFlutterAssets') }.configureEach { task ->
+    task.doLast {
+        def packages = new File(task.destinationDir.get().asFile, 'flutter_assets/packages')
+        project.delete(new File(packages, 'flutter_avif_web'))
+        project.delete(new File(packages, 'lucide_icons_flutter/assets/lucide.ttf'))
+        ['100', '200', '400', '500', '600'].each { weight ->
+            project.delete(new File(packages, "lucide_icons_flutter/assets/build_font/LucideVariable-w${weight}.ttf"))
+        }
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

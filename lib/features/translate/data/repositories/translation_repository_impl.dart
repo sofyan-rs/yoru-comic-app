@@ -150,7 +150,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
       }
     }
     if (todo.isEmpty) return;
-    final local = config.mlKit || _isLocal(config.baseUrl);
+    final local = !config.googleTranslate && _isLocal(config.baseUrl);
     final result = await runRemote(_networkInfo, offline: local, () async {
       final watch = Stopwatch()..start();
       final sources = [
@@ -302,8 +302,8 @@ class TranslationRepositoryImpl implements TranslationRepository {
       }
     }
 
-    final local = config.mlKit || _isLocal(config.baseUrl);
-    final useGlossary = !config.mlKit && config.comicKey.isNotEmpty;
+    final local = !config.googleTranslate && _isLocal(config.baseUrl);
+    final useGlossary = !config.googleTranslate && config.comicKey.isNotEmpty;
     var glossary = _glossaryOf(config);
     final requests = <Future<void>>[];
 
@@ -387,10 +387,10 @@ class TranslationRepositoryImpl implements TranslationRepository {
     run._set(run.progress.copyWith(finished: true));
   }
 
-  /// The glossary of [config]'s comic, or none (ML Kit, or a comic not
+  /// The glossary of [config]'s comic, or none (Google Translate, or a comic not
   /// known).
   List<GlossaryEntry> _glossaryOf(TranslatorConfig config) =>
-      config.mlKit || config.comicKey.isEmpty
+      config.googleTranslate || config.comicKey.isEmpty
       ? const []
       : _glossary.get(config.comicKey, config.language);
 
@@ -476,7 +476,7 @@ class TranslationRepositoryImpl implements TranslationRepository {
     Future<Uint8List> Function()? readPrevious,
   ) async {
     if (await _cache.get(pageId, key) case final stored?) return right(stored);
-    final local = config.mlKit || _isLocal(config.baseUrl);
+    final local = !config.googleTranslate && _isLocal(config.baseUrl);
     return runRemote(_networkInfo, offline: local, () async {
       final watch = Stopwatch()..start();
       final source = await _source(

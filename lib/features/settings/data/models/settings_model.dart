@@ -33,7 +33,6 @@ class SettingsModel {
     this.translateEngine = 'api',
     this.translateNotes = '',
     this.translateScript = 'auto',
-    this.translateOcrModel = 'standard',
     this.translateUppercase = true,
     this.translateTextSize = 100,
     this.translateFontPath = '',
@@ -68,7 +67,6 @@ class SettingsModel {
     translateEngine: e.translateEngine,
     translateNotes: e.translateNotes,
     translateScript: e.translateScript,
-    translateOcrModel: e.translateOcrModel,
     translateUppercase: e.translateUppercase,
     translateTextSize: e.translateTextSize,
     translateFontPath: e.translateFontPath,
@@ -123,7 +121,6 @@ class SettingsModel {
   final String translateEngine;
   final String translateNotes;
   final String translateScript;
-  final String translateOcrModel;
   final bool translateUppercase;
   final int translateTextSize;
   final String translateFontPath;
@@ -159,7 +156,6 @@ class SettingsModel {
     translateEngine: translateEngine,
     translateNotes: translateNotes,
     translateScript: translateScript,
-    translateOcrModel: translateOcrModel,
     translateUppercase: translateUppercase,
     translateTextSize: translateTextSize,
     translateFontPath: translateFontPath,

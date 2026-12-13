@@ -10,9 +10,8 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yoru/core/assets/fonts.gen.dart';
 import 'package:yoru/features/settings/domain/entities/app_settings.dart';
-import 'package:google_mlkit_translation/google_mlkit_translation.dart';
 import 'package:yoru/features/translate/data/datasources/llm_translator.dart';
-import 'package:yoru/features/translate/data/device/mlkit_translation.dart';
+import 'package:yoru/features/translate/data/datasources/google_translation.dart';
 import 'package:yoru/features/translate/data/ocr/background.dart';
 import 'package:yoru/features/translate/data/ocr/column_lanes.dart';
 import 'package:yoru/features/translate/data/ocr/ctc_decode.dart';
@@ -68,7 +67,7 @@ void main() {
     );
     LlmTranslatorImpl translator(_Answer answer) => LlmTranslatorImpl(
       Dio()..httpClientAdapter = answer,
-      MlKitTranslation(),
+      GoogleTranslation(Dio()),
     );
 
     test('a few texts left out twice stay empty', () async {
@@ -544,36 +543,19 @@ void main() {
       language: 'Indonesian',
       autoScript: true,
     );
-    const manga = TranslatorConfig(
-      baseUrl: 'u',
-      apiKey: '',
-      model: 'm',
-      language: 'Indonesian',
-      autoScript: true,
-      ocrModel: OcrModel.manga,
-    );
-    // The standard model keeps the keys it had.
-    expect(standard.ocrTag, isEmpty);
-    expect(
-      standard.forComic('X', sourceLanguage: 'ja').reader,
-      OcrModel.standard,
-    );
-
-    final ja = manga.forComic('X', sourceLanguage: 'ja');
+    // Japanese is read with the manga model; its pages get their own keys.
+    final ja = standard.forComic('X', sourceLanguage: 'ja');
     expect(ja.reader, OcrModel.manga);
-    expect(
-      ja.cacheTag,
-      isNot(standard.forComic('X', sourceLanguage: 'ja').cacheTag),
-    );
+    expect(ja.ocrTag, '|manga');
     expect(ja.joined(true).reader, OcrModel.manga);
-    // Chinese and the other scripts keep the standard model.
-    expect(manga.forComic('X', sourceLanguage: 'zh').reader, OcrModel.standard);
-    expect(manga.forComic('X', sourceLanguage: 'ko').reader, OcrModel.standard);
-    expect(
-      manga.forComic('X', sourceLanguage: 'zh').cacheTag,
-      standard.forComic('X', sourceLanguage: 'zh').cacheTag,
-    );
-    expect(OcrModel.parse('nope'), OcrModel.standard);
+    // Chinese, unknown and the other scripts keep the standard model.
+    expect(standard.ocrTag, isEmpty);
+    for (final lang in ['zh', 'ko', 'en', null]) {
+      expect(
+        standard.forComic('X', sourceLanguage: lang).reader,
+        OcrModel.standard,
+      );
+    }
   });
 
   test('noThinking per server', () {
@@ -1003,22 +985,34 @@ void main() {
       );
     });
 
-    test('ML Kit translates from the source language', () {
-      expect(mlKitSource('ja', OcrScript.latin), TranslateLanguage.japanese);
+    test('Google Translate: languages and its answer', () {
+      expect(googleSource('ja'), 'ja');
+      expect(googleSource('pt-br'), 'pt');
+      expect(googleSource('zh'), 'zh-CN');
+      expect(googleSource('zh-hk'), 'zh-TW');
+      expect(googleSource('all'), 'auto');
+      expect(googleSource(''), 'auto');
+      expect(googleTarget('Indonesian'), 'id');
+      expect(googleTarget('Chinese (Simplified)'), 'zh-CN');
+      expect(googleTarget('Klingon'), isNull);
+      expect(parseGoogleTranslations(['Tunggu!', 'Siapa?']), [
+        'Tunggu!',
+        'Siapa?',
+      ]);
       expect(
-        mlKitSource('pt-br', OcrScript.latin),
-        TranslateLanguage.portuguese,
+        parseGoogleTranslations([
+          ['Tunggu!', 'ja'],
+          [' Hai ', 'en'],
+        ]),
+        ['Tunggu!', 'Hai'],
       );
-      expect(mlKitSource('all', OcrScript.korean), TranslateLanguage.korean);
-      expect(mlKitSource('', OcrScript.latin), TranslateLanguage.english);
-      expect(mlKitTarget('Indonesian'), TranslateLanguage.indonesian);
-      expect(mlKitTarget('Chinese (Simplified)'), TranslateLanguage.chinese);
-      expect(mlKitTarget('Klingon'), isNull);
-      final config = TranslatorConfig.configured(
-        const AppSettings(translateEngine: 'mlkit'),
-      )!.forComic('X', sourceLanguage: 'ja');
-      expect(config.mlKit, isTrue);
-      expect(config.cacheTag, startsWith('mlkit:ja|'));
+      for (final engine in ['google', 'mlkit']) {
+        final config = TranslatorConfig.configured(
+          AppSettings(translateEngine: engine),
+        )!.forComic('X', sourceLanguage: 'ja');
+        expect(config.googleTranslate, isTrue);
+        expect(config.cacheTag, startsWith('google:ja|'));
+      }
     });
 
     test('configured only with a server and a model', () {

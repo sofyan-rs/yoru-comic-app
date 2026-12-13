@@ -3119,7 +3119,7 @@ abstract class AppLocalizations {
   /// No description provided for @translateScriptCjk.
   ///
   /// In en, this message translates to:
-  /// **'Japanese · Chinese · English'**
+  /// **'Japanese · Chinese'**
   String get translateScriptCjk;
 
   /// No description provided for @translateScriptKorean.
@@ -3137,32 +3137,8 @@ abstract class AppLocalizations {
   /// No description provided for @translateScriptHint.
   ///
   /// In en, this message translates to:
-  /// **'Read on this device. Auto goes by the source\'s language. Its reading model (about 25 MB) is downloaded the first time.'**
+  /// **'Read on this device. Auto goes by the source\'s language; pick one when a source\'s pages are in another. Its reading model (about 25 MB, Japanese manga another 21 MB) is downloaded the first time.'**
   String get translateScriptHint;
-
-  /// No description provided for @translateOcrModel.
-  ///
-  /// In en, this message translates to:
-  /// **'Reading model'**
-  String get translateOcrModel;
-
-  /// No description provided for @translateOcrModelStandard.
-  ///
-  /// In en, this message translates to:
-  /// **'Standard'**
-  String get translateOcrModelStandard;
-
-  /// No description provided for @translateOcrModelManga.
-  ///
-  /// In en, this message translates to:
-  /// **'Japanese manga'**
-  String get translateOcrModelManga;
-
-  /// No description provided for @translateOcrModelHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Japanese manga reads manga lettering (vertical text, small kana) better; Japanese pages only, Chinese keeps the standard model. Downloads about 21 MB the first time.'**
-  String get translateOcrModelHint;
 
   /// No description provided for @translateNotes.
   ///
@@ -3182,6 +3158,12 @@ abstract class AppLocalizations {
   /// **'Show translation'**
   String get showTranslation;
 
+  /// No description provided for @translateAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get translateAdvanced;
+
   /// No description provided for @translateScriptAuto.
   ///
   /// In en, this message translates to:
@@ -3200,11 +3182,11 @@ abstract class AppLocalizations {
   /// **'Server'**
   String get translateEngineServer;
 
-  /// No description provided for @translateMlKitHint.
+  /// No description provided for @translateGoogleHint.
   ///
   /// In en, this message translates to:
-  /// **'Google\'s offline translation: fast, free and light, but plainer than an AI model; it cannot fix misread text or follow notes. Its language packs (about 30 MB each) download the first time. The comic\'s language comes from its source.'**
-  String get translateMlKitHint;
+  /// **'Google Translate\'s free web service: no key and nothing to download, but plainer than an AI model; it cannot fix misread text or follow notes, and Google may slow it down when used a lot. Needs internet. The comic\'s language comes from its source.'**
+  String get translateGoogleHint;
 
   /// No description provided for @translateScriptEnglish.
   ///
@@ -3689,7 +3671,7 @@ abstract class AppLocalizations {
   /// No description provided for @translateSetUpHint.
   ///
   /// In en, this message translates to:
-  /// **'Choose a server and model, or ML Kit, to translate pages.'**
+  /// **'Choose a server and model, or Google Translate, to translate pages.'**
   String get translateSetUpHint;
 
   /// No description provided for @translateSettings.

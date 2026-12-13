@@ -668,10 +668,10 @@ class _ReadChapterViewState extends State<_ReadChapterView>
             )
       : null;
 
-  /// A server translates whole chapters (`translateMode: chapter`); ML Kit
+  /// A server translates whole chapters (`translateMode: chapter`); Google
   /// always goes page by page.
   bool _byChapter(TranslatorConfig config) =>
-      _settings.state.translateMode == 'chapter' && !config.mlKit;
+      _settings.state.translateMode == 'chapter' && !config.googleTranslate;
 
   /// Translates around [page] of [segment]: the whole chapter
   /// ([_translateChapter]), or the page and the few after it
@@ -1968,7 +1968,7 @@ class _ReadChapterViewState extends State<_ReadChapterView>
                       ),
                     if (chapter != null &&
                         translator != null &&
-                        !translator.mlKit)
+                        !translator.googleTranslate)
                       DotMenuItem(
                         label: AppText.t.glossary,
                         icon: LucideIcons300.bookA,

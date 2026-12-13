@@ -32,7 +32,7 @@ const translateLanguages = <(String, String)>[
   ('Korean', '한국어'),
 ];
 
-/// Field-like dropdown for the target language. [value] is an English name
+/// Dropdown for the target language. [value] is an English name
 /// from [translateLanguages] (or one typed in an older version), or empty
 /// for the app's language, shown as [appLanguage].
 class LanguageDropdown extends StatelessWidget {
@@ -57,15 +57,38 @@ class LanguageDropdown extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final c = Dotline.of(context);
-    final options = <(String, String)>[
+  Widget build(BuildContext context) => FieldDropdown<String>(
+    value: value,
+    options: [
       ('', '${AppText.t.translateAppLanguage} · $appLanguage'),
       for (final (name, _) in translateLanguages) (name, _label(name)),
       // A language set before the list existed stays choosable.
       if (value.isNotEmpty && !translateLanguages.any((l) => l.$1 == value))
         (value, value),
-    ];
+    ],
+    onChanged: onChanged,
+  );
+}
+
+/// Field-like dropdown: the chosen option's label over a bottom line, a
+/// menu as wide as the field. [value] not among [options] shows the first.
+class FieldDropdown<T> extends StatelessWidget {
+  const FieldDropdown({
+    super.key,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final T value;
+
+  /// Each option's value and label.
+  final List<(T, String)> options;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Dotline.of(context);
     final current = options.firstWhere(
       (o) => o.$1 == value,
       orElse: () => options.first,

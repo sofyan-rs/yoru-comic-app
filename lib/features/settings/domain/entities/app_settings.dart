@@ -139,7 +139,8 @@ abstract class AppSettings with _$AppSettings {
     @Default('') String translateLanguage,
 
     /// What translates pages: `api` (an OpenAI-compatible server) or
-    /// `mlkit` (Google's ML Kit translation, offline).
+    /// `google` (Google Translate's free endpoint; `mlkit`, from before,
+    /// reads as it).
     @Default('api') String translateEngine,
 
     /// The user's own instructions for the translations (forms of address,
@@ -150,10 +151,6 @@ abstract class AppSettings with _$AppSettings {
     /// `auto` (by the source's language), `cjk` (Japanese, Chinese,
     /// English), `korean` or `latin`.
     @Default('auto') String translateScript,
-
-    /// Recognition model for Japanese pages: `standard` (the script's own)
-    /// or `manga` (PP-OCRv6 fine-tuned on manga, downloaded when chosen).
-    @Default('standard') String translateOcrModel,
 
     /// Translations lettered in capitals, as comics usually are.
     @Default(true) bool translateUppercase,

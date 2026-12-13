@@ -39,7 +39,7 @@ void main() {
         final page = await ocr.read(
           await file.readAsBytes(),
           OcrScript.parse(_script),
-          model: OcrModel.parse(_model),
+          model: OcrModel.values.byName(_model),
           above: _above.isEmpty ? null : await File(_above).readAsBytes(),
         );
         lines = page.lines;
