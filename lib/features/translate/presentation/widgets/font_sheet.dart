@@ -28,11 +28,7 @@ class FontField extends StatelessWidget {
       scale: 1,
       onTap: () =>
           showFontSheet(context, onBuiltin: onBuiltin, onImport: onImport),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: DotSpace.s3),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: c.line)),
-        ),
+      child: DotFieldBox(
         child: Row(
           children: [
             Expanded(

@@ -49,7 +49,11 @@ class SearchField extends StatelessWidget {
             style: DotlineText.body.copyWith(color: c.ink),
             decoration: InputDecoration(
               isCollapsed: true,
+              // The pill is the field: none of the theme's box.
+              filled: false,
               border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
               hintText: hint,
               hintStyle: hintStyle,
             ),

@@ -123,7 +123,7 @@ class FieldDropdown<T> extends StatelessWidget {
                   Size(constraints.maxWidth, 48),
                 ),
                 padding: const WidgetStatePropertyAll(
-                  EdgeInsets.symmetric(horizontal: DotSpace.s4),
+                  EdgeInsets.symmetric(horizontal: DotFieldBox.inset),
                 ),
                 overlayColor: WidgetStatePropertyAll(c.surfaceRaised),
                 splashFactory: NoSplash.splashFactory,
@@ -140,11 +140,8 @@ class FieldDropdown<T> extends StatelessWidget {
         builder: (context, controller, _) => Pressable(
           onTap: () =>
               controller.isOpen ? controller.close() : controller.open(),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: DotSpace.s3),
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: c.line)),
-            ),
+          child: DotFieldBox(
+            focused: controller.isOpen,
             child: Row(
               children: [
                 Expanded(

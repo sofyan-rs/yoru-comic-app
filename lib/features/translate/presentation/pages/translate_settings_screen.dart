@@ -72,8 +72,8 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
   late final TextEditingController _notes;
   bool _showKey = false;
 
-  /// Advanced shown: opens by itself when a script was picked.
-  late bool _advanced;
+  /// Advanced shown.
+  bool _advanced = false;
   String? _error;
 
   /// A test request is running.
@@ -91,7 +91,6 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
     _model = TextEditingController(text: s.translateModel);
     _language = s.translateLanguage;
     _notes = TextEditingController(text: s.translateNotes);
-    _advanced = s.translateScript != 'auto';
   }
 
   @override
@@ -239,7 +238,27 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
     );
 
     return Scaffold(
+      // Sticky, so saving needs no scroll to the end.
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: c.line)),
+          ),
+          child: CenteredContent(
+            child: Padding(
+              padding: const EdgeInsets.all(DotSpace.s4),
+              child: DotButton(
+                label: AppText.t.save,
+                leading: LucideIcons300.check,
+                onTap: _save,
+              ),
+            ),
+          ),
+        ),
+      ),
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             // Outside the scroll view so the title stays put.
@@ -252,7 +271,7 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
                       DotSpace.s4,
                       DotSpace.s4,
                       DotSpace.s4,
-                      DotSpace.s6 + MediaQuery.paddingOf(context).bottom,
+                      DotSpace.s6,
                     ),
                   ),
                   children: [
@@ -376,6 +395,49 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
                         ),
                       ],
                     ],
+                    // Same space on both sides: the label adds s4 above it.
+                    const SizedBox(height: DotSpace.s5),
+                    const Divider(),
+                    const SizedBox(height: DotSpace.s2),
+                    label(AppText.t.translateFont),
+                    FontField(
+                      onBuiltin: _useBuiltinFont,
+                      onImport: _importFont,
+                    ),
+                    label(AppText.t.translateTextSize),
+                    Wrap(
+                      spacing: DotSpace.s2,
+                      runSpacing: DotSpace.s2,
+                      children: [
+                        for (final (size, name) in [
+                          (85, AppText.t.translateTextSmall),
+                          (100, AppText.t.translateTextNormal),
+                          (115, AppText.t.translateTextLarge),
+                        ])
+                          DotChip(
+                            label: name,
+                            selected: textSize == size,
+                            onTap: () => context.read<SettingsCubit>().update(
+                              (s) => s.copyWith(translateTextSize: size),
+                            ),
+                          ),
+                      ],
+                    ),
+                    label(AppText.t.translateLettering),
+                    ListGroup(
+                      children: [
+                        ListRow(
+                          title: AppText.t.translateUppercase,
+                          subtitle: AppText.t.translateUppercaseHint,
+                          trailing: DotSwitch(
+                            value: uppercase,
+                            semanticLabel: AppText.t.translateUppercase,
+                            onChanged: setUppercase,
+                          ),
+                          onTap: () => setUppercase(!uppercase),
+                        ),
+                      ],
+                    ),
                     label(AppText.t.translateLanguage),
                     LanguageDropdown(
                       value: _language,
@@ -442,46 +504,6 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
                         ),
                       ],
                     ],
-                    label(AppText.t.translateLettering),
-                    ListGroup(
-                      children: [
-                        ListRow(
-                          title: AppText.t.translateUppercase,
-                          subtitle: AppText.t.translateUppercaseHint,
-                          trailing: DotSwitch(
-                            value: uppercase,
-                            semanticLabel: AppText.t.translateUppercase,
-                            onChanged: setUppercase,
-                          ),
-                          onTap: () => setUppercase(!uppercase),
-                        ),
-                      ],
-                    ),
-                    label(AppText.t.translateFont),
-                    FontField(
-                      onBuiltin: _useBuiltinFont,
-                      onImport: _importFont,
-                    ),
-                    label(AppText.t.translateTextSize),
-                    Wrap(
-                      spacing: DotSpace.s2,
-                      runSpacing: DotSpace.s2,
-                      children: [
-                        for (final (size, name) in [
-                          (85, AppText.t.translateTextSmall),
-                          (100, AppText.t.translateTextNormal),
-                          (115, AppText.t.translateTextLarge),
-                        ])
-                          DotChip(
-                            label: name,
-                            selected: textSize == size,
-                            onTap: () => context.read<SettingsCubit>().update(
-                              (s) => s.copyWith(translateTextSize: size),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: DotSpace.s2),
                     Pressable(
                       onTap: () => setState(() => _advanced = !_advanced),
                       child: Row(
@@ -534,13 +556,8 @@ class _TranslateSettingsScreenState extends State<TranslateSettingsScreen> {
                         style: DotlineText.bodyS.copyWith(color: c.inkFaint),
                       ),
                     ],
-                    const SizedBox(height: DotSpace.s4),
-                    DotButton(
-                      label: AppText.t.save,
-                      leading: LucideIcons300.check,
-                      onTap: _save,
-                    ),
-                    const SizedBox(height: DotSpace.s4),
+                    // s4 on either side of Advanced, the label's s2 below.
+                    SizedBox(height: _advanced ? DotSpace.s4 : DotSpace.s2),
                     Text(
                       AppText.t.translatePrivacy,
                       style: DotlineText.bodyS.copyWith(color: c.inkFaint),
