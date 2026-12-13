@@ -129,12 +129,12 @@ return noInternet(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<Comic> comics,  bool isLoadMore)?  loaded,TResult Function( String message)?  error,TResult Function()?  noInternet,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( List<Comic> comics,  bool isLoadMore,  bool hasReachedEnd)?  loaded,TResult Function( String message)?  error,TResult Function()?  noInternet,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ComicListInitial() when initial != null:
 return initial();case ComicListLoading() when loading != null:
 return loading();case ComicListLoaded() when loaded != null:
-return loaded(_that.comics,_that.isLoadMore);case ComicListError() when error != null:
+return loaded(_that.comics,_that.isLoadMore,_that.hasReachedEnd);case ComicListError() when error != null:
 return error(_that.message);case ComicListNoInternet() when noInternet != null:
 return noInternet();case _:
   return orElse();
@@ -154,12 +154,12 @@ return noInternet();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<Comic> comics,  bool isLoadMore)  loaded,required TResult Function( String message)  error,required TResult Function()  noInternet,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( List<Comic> comics,  bool isLoadMore,  bool hasReachedEnd)  loaded,required TResult Function( String message)  error,required TResult Function()  noInternet,}) {final _that = this;
 switch (_that) {
 case ComicListInitial():
 return initial();case ComicListLoading():
 return loading();case ComicListLoaded():
-return loaded(_that.comics,_that.isLoadMore);case ComicListError():
+return loaded(_that.comics,_that.isLoadMore,_that.hasReachedEnd);case ComicListError():
 return error(_that.message);case ComicListNoInternet():
 return noInternet();}
 }
@@ -175,12 +175,12 @@ return noInternet();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<Comic> comics,  bool isLoadMore)?  loaded,TResult? Function( String message)?  error,TResult? Function()?  noInternet,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( List<Comic> comics,  bool isLoadMore,  bool hasReachedEnd)?  loaded,TResult? Function( String message)?  error,TResult? Function()?  noInternet,}) {final _that = this;
 switch (_that) {
 case ComicListInitial() when initial != null:
 return initial();case ComicListLoading() when loading != null:
 return loading();case ComicListLoaded() when loaded != null:
-return loaded(_that.comics,_that.isLoadMore);case ComicListError() when error != null:
+return loaded(_that.comics,_that.isLoadMore,_that.hasReachedEnd);case ComicListError() when error != null:
 return error(_that.message);case ComicListNoInternet() when noInternet != null:
 return noInternet();case _:
   return null;
@@ -258,7 +258,7 @@ String toString() {
 
 
 class ComicListLoaded implements ComicListState {
-  const ComicListLoaded({required  List<Comic> comics, this.isLoadMore = false}): _comics = comics;
+  const ComicListLoaded({required  List<Comic> comics, this.isLoadMore = false, this.hasReachedEnd = false}): _comics = comics;
   
 
  final  List<Comic> _comics;
@@ -269,6 +269,9 @@ class ComicListLoaded implements ComicListState {
 }
 
 @JsonKey() final  bool isLoadMore;
+/// The source has no more pages: the last one brought nothing new, or
+/// failed.
+@JsonKey() final  bool hasReachedEnd;
 
 /// Create a copy of ComicListState
 /// with the given fields replaced by the non-null parameter values.
@@ -280,18 +283,18 @@ $ComicListLoadedCopyWith<ComicListLoaded> get copyWith => _$ComicListLoadedCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is ComicListLoaded&&const DeepCollectionEquality().equals(other.comics, _comics)&&(identical(other.isLoadMore, isLoadMore) || other.isLoadMore == isLoadMore));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ComicListLoaded&&const DeepCollectionEquality().equals(other.comics, _comics)&&(identical(other.isLoadMore, isLoadMore) || other.isLoadMore == isLoadMore)&&(identical(other.hasReachedEnd, hasReachedEnd) || other.hasReachedEnd == hasReachedEnd));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_comics),isLoadMore);
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_comics),isLoadMore,hasReachedEnd);
 }
 
 @override
 String toString() {
-    return 'ComicListState.loaded(comics: $comics, isLoadMore: $isLoadMore)';
+    return 'ComicListState.loaded(comics: $comics, isLoadMore: $isLoadMore, hasReachedEnd: $hasReachedEnd)';
 }
 
 
@@ -302,7 +305,7 @@ abstract mixin class $ComicListLoadedCopyWith<$Res> implements $ComicListStateCo
   factory $ComicListLoadedCopyWith(ComicListLoaded value, $Res Function(ComicListLoaded) _then) = _$ComicListLoadedCopyWithImpl;
 @useResult
 $Res call({
- List<Comic> comics, bool isLoadMore
+ List<Comic> comics, bool isLoadMore, bool hasReachedEnd
 });
 
 
@@ -319,10 +322,11 @@ class _$ComicListLoadedCopyWithImpl<$Res>
 
 /// Create a copy of ComicListState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? comics = null,Object? isLoadMore = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? comics = null,Object? isLoadMore = null,Object? hasReachedEnd = null,}) {
   return _then(ComicListLoaded(
 comics: null == comics ? _self._comics : comics // ignore: cast_nullable_to_non_nullable
 as List<Comic>,isLoadMore: null == isLoadMore ? _self.isLoadMore : isLoadMore // ignore: cast_nullable_to_non_nullable
+as bool,hasReachedEnd: null == hasReachedEnd ? _self.hasReachedEnd : hasReachedEnd // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

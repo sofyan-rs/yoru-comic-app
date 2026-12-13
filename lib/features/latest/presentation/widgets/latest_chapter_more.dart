@@ -18,8 +18,6 @@ class LatestChapterMore extends StatefulWidget {
 }
 
 class _LatestChapterMoreState extends State<LatestChapterMore> {
-  static const _maxPage = 10;
-
   var _page = 1;
   final _scrollController = ScrollController();
 
@@ -39,10 +37,10 @@ class _LatestChapterMoreState extends State<LatestChapterMore> {
   void _onScroll() {
     final position = _scrollController.position;
     final state = context.read<LatestBloc>().state;
-    final loadingMore = state is ComicListLoaded && state.isLoadMore;
-    if (position.pixels >= position.maxScrollExtent - 200 &&
-        !loadingMore &&
-        _page < _maxPage) {
+    if (state is! ComicListLoaded || state.isLoadMore || state.hasReachedEnd) {
+      return;
+    }
+    if (position.pixels >= position.maxScrollExtent - 200) {
       _page++;
       context.read<LatestBloc>().add(LatestNextPageRequested(page: _page));
     }

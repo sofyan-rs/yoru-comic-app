@@ -38,6 +38,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
       final state = context.read<ExploreBloc>().state;
       return state is! ComicListLoaded || state.isLoadMore;
     },
+    hasReachedEnd: () {
+      final state = context.read<ExploreBloc>().state;
+      return state is ComicListLoaded && state.hasReachedEnd;
+    },
     onNextPage: (page) => context.read<ExploreBloc>().add(
       ExploreNextPageRequested(
         filter: context.read<FilterCubit>().state,

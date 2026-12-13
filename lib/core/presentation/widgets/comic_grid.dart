@@ -87,14 +87,14 @@ class ComicGridSliver extends StatelessWidget {
   }
 }
 
-/// Loads the next page when [controller] nears the end, up to [maxPage].
+/// Loads the next page when [controller] nears the end, until [hasReachedEnd].
 /// Call [reset] when the first page is requested again.
 class NextPageTrigger {
   NextPageTrigger({
     required this.controller,
     required this.onNextPage,
     required this.isLoading,
-    this.maxPage = 10,
+    required this.hasReachedEnd,
   }) {
     controller.addListener(_onScroll);
   }
@@ -102,7 +102,7 @@ class NextPageTrigger {
   final ScrollController controller;
   final void Function(int page) onNextPage;
   final bool Function() isLoading;
-  final int maxPage;
+  final bool Function() hasReachedEnd;
 
   var _page = 1;
 
@@ -112,7 +112,7 @@ class NextPageTrigger {
     if (!controller.hasClients) return;
     final position = controller.position;
     if (position.pixels < position.maxScrollExtent - 300) return;
-    if (isLoading() || _page >= maxPage) return;
+    if (isLoading() || hasReachedEnd()) return;
     _page++;
     onNextPage(_page);
   }
