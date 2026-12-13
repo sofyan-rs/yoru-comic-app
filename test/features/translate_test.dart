@@ -568,6 +568,65 @@ void main() {
     });
   });
 
+  group('separateBubbles', () {
+    const bounds = ui.Rect.fromLTWH(0, 0, 400, 400);
+
+    test('moves two grown boxes apart, keeping their lettering covered', () {
+      // Lettering 20 apart; each box grew 20 towards the other.
+      const la = ui.Rect.fromLTWH(100, 100, 60, 40);
+      const lb = ui.Rect.fromLTWH(180, 100, 60, 40);
+      final r = separateBubbles(
+        [
+          const ui.Rect.fromLTRB(80, 100, 180, 140),
+          const ui.Rect.fromLTRB(160, 100, 260, 140),
+        ],
+        [la, lb],
+        bounds: bounds,
+      );
+      expect(r[0].right, lessThanOrEqualTo(r[1].left));
+      expect(r[0].contains(la.topLeft) && r[0].right >= la.right, isTrue);
+      expect(r[1].left, lessThanOrEqualTo(lb.left));
+      expect(r[1].right, greaterThanOrEqualTo(lb.right));
+    });
+
+    test('leaves boxes apart as they are', () {
+      final boxes = [
+        const ui.Rect.fromLTWH(0, 0, 50, 50),
+        const ui.Rect.fromLTWH(100, 0, 50, 50),
+      ];
+      expect(separateBubbles(boxes, boxes, bounds: bounds), boxes);
+    });
+  });
+
+  group('bubbleEllipse', () {
+    test('goes around the box inside a round balloon', () {
+      const box = ui.Rect.fromLTWH(60, 70, 80, 60);
+      const balloon = ui.Rect.fromLTWH(0, 0, 200, 200);
+      final oval = bubbleEllipse(box, balloon, const [])!;
+      expect(oval.center, box.center);
+      // The box's corners are inside the ellipse.
+      final a = oval.width / 2, b = oval.height / 2;
+      final w = box.width / 2, h = box.height / 2;
+      expect((w / a) * (w / a) + (h / b) * (h / b), lessThanOrEqualTo(1.0001));
+      expect(balloon.contains(oval.topLeft), isTrue);
+    });
+
+    test('a rounded box without a balloon, or with no room', () {
+      const box = ui.Rect.fromLTWH(10, 10, 80, 60);
+      expect(bubbleEllipse(box, null, const []), isNull);
+      expect(bubbleEllipse(box, box.inflate(2), const []), isNull);
+    });
+
+    test('a rounded box when the ellipse would cover a neighbour', () {
+      const box = ui.Rect.fromLTWH(60, 70, 80, 60);
+      const balloon = ui.Rect.fromLTWH(0, 0, 200, 200);
+      expect(
+        bubbleEllipse(box, balloon, const [ui.Rect.fromLTWH(141, 70, 20, 20)]),
+        isNull,
+      );
+    });
+  });
+
   group('layoutBubble', () {
     const bounds = ui.Rect.fromLTWH(0, 0, 800, 1200);
 

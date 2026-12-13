@@ -302,22 +302,51 @@ class _TranslatedPageState extends State<TranslatedPage> {
     final key = (translation, image, uppercase, textSize, _family, scaler);
     if (key == _laidOutFor && _laidOut != null) return _laidOut!;
     _laidOutFor = key;
+    final blocks = translation.blocks;
+    final areas = [for (final b in blocks) _area(b, image)];
+    final layouts = [
+      for (final (i, b) in blocks.indexed)
+        _layout(
+          b,
+          uppercase ? b.text.toUpperCase() : b.text,
+          image: image,
+          scaler: scaler,
+          textSize: textSize,
+          // The other blocks' lettering, which this one must not cover
+          // when it grows (two balloons side by side).
+          avoid: [
+            for (final (j, other) in areas.indexed)
+              if (j != i) other,
+          ],
+        ),
+    ];
+    // Boxes that still cover each other are moved apart, as far as their
+    // own lettering lets them.
+    final rects = separateBubbles(
+      [for (final l in layouts) l.rect],
+      [for (final a in areas) a.inflate(2)],
+      bounds: image.expandToInclude(
+        areas.fold(image, (r, a) => r.expandToInclude(a)),
+      ),
+    );
     return _laidOut = Stack(
       clipBehavior: Clip.none,
       children: [
-        for (final (i, b) in translation.blocks.indexed)
-          _bubble(
+        for (final (i, b) in blocks.indexed)
+          _place(
             b,
             uppercase ? b.text.toUpperCase() : b.text,
-            image: image,
-            scaler: scaler,
-            textSize: textSize,
-            // The other blocks' lettering, which this one must not cover
-            // when it grows (two balloons side by side).
-            avoid: [
-              for (final (j, other) in translation.blocks.indexed)
-                if (j != i) _area(other, image),
+            (
+              rect: rects[i],
+              fontSize: layouts[i].fontSize,
+              padding: layouts[i].padding,
+            ),
+            balloon: _balloonOf(b, image),
+            others: [
+              for (final (j, r) in rects.indexed)
+                if (j != i) ...[r, areas[j]],
             ],
+            scaler: scaler,
           ),
       ],
     );
@@ -359,7 +388,15 @@ class _TranslatedPageState extends State<TranslatedPage> {
         image.top + b * image.height,
       );
 
-  Widget _bubble(
+  /// [block]'s balloon on the [image] rect, when the detector found one.
+  static Rect? _balloonOf(TextBlock block, Rect image) =>
+      switch (block.balloon) {
+        final b? => _onImage(image, b.left, b.top, b.right, b.bottom),
+        null => null,
+      };
+
+  /// Where [block]'s [text] goes and at what size, by [layoutBubble].
+  BubbleLayout _layout(
     TextBlock block,
     String text, {
     required Rect image,
@@ -367,8 +404,6 @@ class _TranslatedPageState extends State<TranslatedPage> {
     required int textSize,
     List<Rect> avoid = const [],
   }) {
-    Rect onImage(double l, double t, double r, double b) =>
-        _onImage(image, l, t, r, b);
     final sizes = bubbleFontSizes(
       block.letterSize,
       image.width,
@@ -376,14 +411,9 @@ class _TranslatedPageState extends State<TranslatedPage> {
       scale: textSize / 100,
     );
     final area = _area(block, image);
-    final balloon = switch (block.balloon) {
-      final b? => onImage(b.left, b.top, b.right, b.bottom),
-      null => null,
-    };
-    final layout = layoutBubble(
+    return layoutBubble(
       area,
       text,
-      balloon: balloon,
       avoid: avoid,
       bounds: image.expandToInclude(area),
       maxFontSize: sizes.max,
@@ -392,10 +422,25 @@ class _TranslatedPageState extends State<TranslatedPage> {
       fontFamily: _family,
       // Not stored before: a box much taller than wide is columns.
       vertical: block.vertical ?? area.height >= area.width * 1.5,
+      balloon: _balloonOf(block, image),
     );
+  }
+
+  /// [block]'s bubble laid out as [layout]: an ellipse in a balloon where
+  /// one fits ([bubbleEllipse]), else a rounded box.
+  Widget _place(
+    TextBlock block,
+    String text,
+    BubbleLayout layout, {
+    required Rect? balloon,
+    required List<Rect> others,
+    required TextScaler scaler,
+  }) {
+    final oval = bubbleEllipse(layout.rect, balloon, others);
     return Positioned.fromRect(
-      rect: layout.rect,
+      rect: oval ?? layout.rect,
       child: _Bubble(
+        oval: oval != null,
         text: text,
         dark: block.dark,
         // The colour behind the letters where it is one flat colour: the
@@ -770,8 +815,117 @@ BubbleLayout layoutBubble(
   return (rect: grown, fontSize: smallest, padding: padding);
 }
 
-/// A rounded bubble over the original lettering with the translation in
-/// it, laid out by [layoutBubble]: black on white, or white on black over
+/// [boxes] (each bubble's, over [letters], its original lettering) moved
+/// apart where two still cover each other: along the axis they overlap
+/// least, each by at most what keeps its own lettering covered (and inside
+/// [bounds]), with [gap] between them. Where their lettering itself
+/// overlaps, what is left stays.
+@visibleForTesting
+List<Rect> separateBubbles(
+  List<Rect> boxes,
+  List<Rect> letters, {
+  required Rect bounds,
+  double gap = 2,
+}) {
+  final r = [...boxes];
+  for (var pass = 0; pass < 3; pass++) {
+    var moved = false;
+    for (var i = 0; i < r.length; i++) {
+      for (var j = i + 1; j < r.length; j++) {
+        final a = r[i], b = r[j];
+        final dx = min(a.right, b.right) - max(a.left, b.left);
+        final dy = min(a.bottom, b.bottom) - max(a.top, b.top);
+        if (dx <= 0 || dy <= 0) continue;
+        final la = letters[i], lb = letters[j];
+        // Room each may move towards (first) or away from the other.
+        final double need, roomA, roomB;
+        final Offset dirA;
+        if (dx <= dy) {
+          need = dx + gap;
+          final aLeft = a.center.dx <= b.center.dx;
+          dirA = Offset(aLeft ? -1 : 1, 0);
+          roomA = aLeft
+              ? min(a.right - la.right, a.left - bounds.left)
+              : min(la.left - a.left, bounds.right - a.right);
+          roomB = aLeft
+              ? min(lb.left - b.left, bounds.right - b.right)
+              : min(b.right - lb.right, b.left - bounds.left);
+        } else {
+          need = dy + gap;
+          final aAbove = a.center.dy <= b.center.dy;
+          dirA = Offset(0, aAbove ? -1 : 1);
+          roomA = aAbove
+              ? min(a.bottom - la.bottom, a.top - bounds.top)
+              : min(la.top - a.top, bounds.bottom - a.bottom);
+          roomB = aAbove
+              ? min(lb.top - b.top, bounds.bottom - b.bottom)
+              : min(b.bottom - lb.bottom, b.top - bounds.top);
+        }
+        final ra = max(0.0, roomA), rb = max(0.0, roomB);
+        if (ra + rb <= 0) continue;
+        // Half each, the rest by whichever has room left.
+        var da = min(ra, need / 2);
+        final db = min(rb, need - da);
+        da = min(ra, need - db);
+        r[i] = a.shift(dirA * da);
+        r[j] = b.shift(-dirA * db);
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return r;
+}
+
+/// The ellipse to draw [box] (a bubble's, its text inside it) as: around
+/// the box's corners, inside [balloon]'s outline, and covering no more of
+/// [others] (the other bubbles and their lettering) than the box does.
+/// Null without a balloon, or when no such ellipse fits: then the box is
+/// drawn rounded.
+@visibleForTesting
+Rect? bubbleEllipse(Rect box, Rect? balloon, List<Rect> others) {
+  if (balloon == null || box.isEmpty) return null;
+  // Inside the balloon's outline, which its box goes around.
+  final room = balloon.deflate(balloon.shortestSide * 0.04);
+  final c = box.center;
+  final capA = min(c.dx - room.left, room.right - c.dx);
+  final capB = min(c.dy - room.top, room.bottom - c.dy);
+  final w = box.width / 2, h = box.height / 2;
+  // An ellipse through the box's corners: (w/a)² + (h/b)² = 1; at √2
+  // each, its shape follows the box's.
+  Rect? fit() {
+    var a = min(w * sqrt2, capA);
+    if (a > w + 0.5) {
+      final b = h / sqrt(1 - (w / a) * (w / a));
+      if (b <= capB) {
+        return Rect.fromCenter(center: c, width: a * 2, height: b * 2);
+      }
+    }
+    final b = min(h * sqrt2, capB);
+    if (b > h + 0.5) {
+      a = w / sqrt(1 - (h / b) * (h / b));
+      if (a <= capA) {
+        return Rect.fromCenter(center: c, width: a * 2, height: b * 2);
+      }
+    }
+    return null;
+  }
+
+  final oval = fit();
+  if (oval == null) return null;
+  double cover(Rect a, Rect b) {
+    final i = a.intersect(b);
+    return i.width > 0 && i.height > 0 ? i.width * i.height : 0;
+  }
+
+  for (final o in others) {
+    if (cover(oval, o) > cover(box, o) + 1) return null;
+  }
+  return oval;
+}
+
+/// A bubble (rounded, or an ellipse in a balloon) over the original
+/// lettering with the translation in it, laid out by [layoutBubble]: black on white, or white on black over
 /// a dark background ([dark]); with [background], in that colour, lettered
 /// in black or white, whichever reads on it.
 class _Bubble extends StatelessWidget {
@@ -782,8 +936,11 @@ class _Bubble extends StatelessWidget {
     required this.scaler,
     required this.fontFamily,
     this.background,
+    this.oval = false,
   });
 
+  /// Drawn as an ellipse around [layout]'s box, the text in that box.
+  final bool oval;
   final String text;
   final bool dark;
   final Color? background;
@@ -796,28 +953,41 @@ class _Bubble extends StatelessWidget {
     final fill =
         background ??
         (dark ? const Color(0xFF000000) : const Color(0xFFFFFFFF));
+    final content = Padding(
+      padding: EdgeInsets.all(layout.padding),
+      child: Center(
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          textScaler: scaler,
+          overflow: TextOverflow.clip,
+          style: bubbleTextStyle(
+            layout.fontSize,
+            fontFamily: fontFamily,
+            color: bubbleInk(fill),
+          ),
+        ),
+      ),
+    );
+    if (oval) {
+      return DecoratedBox(
+        decoration: ShapeDecoration(color: fill, shape: const OvalBorder()),
+        child: OverflowBox(
+          minWidth: layout.rect.width,
+          maxWidth: layout.rect.width,
+          minHeight: layout.rect.height,
+          maxHeight: layout.rect.height,
+          child: content,
+        ),
+      );
+    }
     return DecoratedBox(
       decoration: BoxDecoration(
         color: fill,
         // Rounded, hugging the lettering it covers.
         borderRadius: BorderRadius.circular(layout.rect.shortestSide * 0.3),
       ),
-      child: Padding(
-        padding: EdgeInsets.all(layout.padding),
-        child: Center(
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            textScaler: scaler,
-            overflow: TextOverflow.clip,
-            style: bubbleTextStyle(
-              layout.fontSize,
-              fontFamily: fontFamily,
-              color: bubbleInk(fill),
-            ),
-          ),
-        ),
-      ),
+      child: content,
     );
   }
 }
