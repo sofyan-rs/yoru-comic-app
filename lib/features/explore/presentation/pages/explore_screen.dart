@@ -316,14 +316,60 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  /// Search (when shown), then the quick filters with the filter button at
-  /// their end; what the filter sets is spelt out below only when it is not
-  /// the source's default.
+  /// The filter button sits at the end of the first row: beside the quick
+  /// filters when the source has them, else beside the search field (when
+  /// shown) or beside what the filter sets. That summary shows only when
+  /// the filter is not the source's default, and goes below the row when
+  /// the row is already full.
   Widget _controls(ExploreFilter filter) {
     final c = Dotline.of(context);
     final features = context.watch<SourcesCubit>().state.features;
     final count = activeFilterCount(filter, features);
     final quick = _quickPicker(filter);
+
+    final search = _searching
+        ? SearchField(
+            hint: AppText.t.exploreSearchHint,
+            controller: _query,
+            focusNode: _queryFocus,
+            onChanged: _onQueryChanged,
+            onSubmitted: _search,
+            onClear: () {
+              _query.clear();
+              _search('');
+            },
+          )
+        : null;
+    final summary = count > 0
+        ? Text(
+            filterSummary(filter, features),
+            style: DotlineText.label.copyWith(color: c.inkFaint),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          )
+        : null;
+    final filterButton = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        RoundIconButton(
+          icon: LucideIcons300.funnel,
+          semanticLabel: AppText.t.filter,
+          outlined: true,
+          onTap: () => showFilterSheet(context, onApply: _load),
+        ),
+        if (count > 0)
+          Positioned(
+            top: -DotSpace.s1,
+            right: -DotSpace.s1,
+            child: CountBadge(count: count),
+          ),
+      ],
+    );
+
+    // What shares the row with the filter button.
+    final lead = quick ?? search ?? summary;
+    final summaryBelow = summary != null && !identical(lead, summary);
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         DotSpace.s4,
@@ -334,52 +380,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_searching) ...[
-            SearchField(
-              hint: AppText.t.exploreSearchHint,
-              controller: _query,
-              focusNode: _queryFocus,
-              onChanged: _onQueryChanged,
-              onSubmitted: _search,
-              onClear: () {
-                _query.clear();
-                _search('');
-              },
-            ),
+          if (quick != null && search != null) ...[
+            search,
             const SizedBox(height: DotSpace.s4),
           ],
           Row(
             children: [
-              Expanded(child: quick ?? const SizedBox.shrink()),
+              Expanded(child: lead ?? const SizedBox.shrink()),
               const SizedBox(width: DotSpace.s3),
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  RoundIconButton(
-                    icon: LucideIcons300.funnel,
-                    semanticLabel: AppText.t.filter,
-                    outlined: true,
-                    onTap: () => showFilterSheet(context, onApply: _load),
-                  ),
-                  if (count > 0)
-                    Positioned(
-                      top: -DotSpace.s1,
-                      right: -DotSpace.s1,
-                      child: CountBadge(count: count),
-                    ),
-                ],
-              ),
+              filterButton,
             ],
           ),
-          if (count > 0) ...[
-            const SizedBox(height: DotSpace.s3),
-            Text(
-              filterSummary(filter, features),
-              style: DotlineText.label.copyWith(color: c.inkFaint),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+          if (summaryBelow) ...[const SizedBox(height: DotSpace.s3), summary],
         ],
       ),
     );

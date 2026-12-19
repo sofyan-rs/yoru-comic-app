@@ -50,7 +50,7 @@ ThemeData dotlineTheme(DotlineColors c, Brightness brightness) {
       hintStyle: DotlineText.body.copyWith(color: c.inkFaint),
       errorStyle: DotlineText.bodyS.copyWith(color: c.accentText),
       errorMaxLines: 3,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
       suffixIconColor: c.inkMuted,
       // No outline until focused: the fill alone shows the field.
       border: _fieldBorder(Colors.transparent),

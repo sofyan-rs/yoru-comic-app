@@ -1,4 +1,5 @@
 import 'package:yoru/core/constants/texts.dart';
+import 'package:yoru/core/presentation/widgets/dotline/field_box.dart';
 import 'package:yoru/core/presentation/widgets/dotline/pressable.dart';
 import 'package:yoru/core/theme/dotline_colors.dart';
 import 'package:yoru/core/theme/dotline_text.dart';
@@ -6,7 +7,8 @@ import 'package:yoru/core/theme/dotline_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
-/// 52-high `surfaceRaised` search pill.
+/// Search field, drawn like every other field (the theme's
+/// `InputDecorationTheme`), with a search icon before the text.
 ///
 /// With [onTap] and no [controller] it is a button that opens search
 /// (Explore); otherwise it is a text input.
@@ -35,70 +37,95 @@ class SearchField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Dotline.of(context);
-    final hintStyle = DotlineText.body.copyWith(color: c.inkFaint);
+    final icon = Icon(
+      LucideIcons300.search,
+      size: DotSize.iconSmall,
+      color: c.inkMuted,
+    );
 
-    final field = controller == null && onTap != null
-        ? Text(hint, style: hintStyle, maxLines: 1)
-        : TextField(
-            controller: controller,
-            focusNode: focusNode,
-            autofocus: autofocus,
-            onChanged: onChanged,
-            onSubmitted: onSubmitted,
-            textInputAction: TextInputAction.search,
-            style: DotlineText.body.copyWith(color: c.ink),
-            decoration: InputDecoration(
-              isCollapsed: true,
-              // The pill is the field: none of the theme's box.
-              filled: false,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              hintText: hint,
-              hintStyle: hintStyle,
+    if (controller == null && onTap != null) {
+      return Pressable(
+        onTap: onTap,
+        semanticLabel: hint,
+        child: SizedBox(
+          height: DotSize.touchTarget,
+          child: DotFieldBox(
+            child: Row(
+              children: [
+                icon,
+                const SizedBox(width: DotSpace.s3),
+                Expanded(
+                  child: Text(
+                    hint,
+                    style: DotlineText.body.copyWith(color: c.inkFaint),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
-          );
-
-    final pill = Container(
-      height: 52,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
-      decoration: BoxDecoration(
-        color: c.surfaceRaised,
-        borderRadius: BorderRadius.circular(DotRadius.pill),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            LucideIcons300.search,
-            size: DotSize.iconSmall,
-            color: c.inkMuted,
           ),
-          const SizedBox(width: DotSpace.s3),
-          Expanded(child: field),
-          if (onClear != null && controller != null)
-            ListenableBuilder(
-              listenable: controller!,
-              builder: (context, _) => controller!.text.isEmpty
-                  ? const SizedBox.shrink()
-                  : GestureDetector(
-                      onTap: onClear,
-                      child: Semantics(
-                        button: true,
-                        label: AppText.t.clear,
-                        child: Icon(
-                          LucideIcons300.x,
-                          size: DotSize.iconSmall,
-                          color: c.inkMuted,
-                        ),
-                      ),
+        ),
+      );
+    }
+
+    Widget field(bool showClear) => TextField(
+      controller: controller,
+      focusNode: focusNode,
+      autofocus: autofocus,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      textInputAction: TextInputAction.search,
+      style: DotlineText.body.copyWith(color: c.ink),
+      textAlignVertical: TextAlignVertical.center,
+      // The theme's field (fill, radius, focus outline), as high as a
+      // RoundIconButton so it sits in a row with one; the icon sits where
+      // the text would start, as in DotFieldBox.
+      decoration: InputDecoration(
+        hintText: hint,
+        constraints: const BoxConstraints.tightFor(height: DotSize.touchTarget),
+        contentPadding: const EdgeInsetsDirectional.only(
+          end: DotFieldBox.inset,
+        ),
+        prefixIcon: Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: DotFieldBox.inset,
+            end: DotSpace.s3,
+          ),
+          child: icon,
+        ),
+        prefixIconConstraints: const BoxConstraints(),
+        suffixIcon: showClear
+            ? Semantics(
+                button: true,
+                label: AppText.t.clear,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onClear,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: DotSpace.s3,
+                      end: DotFieldBox.inset - 4,
                     ),
-            ),
-        ],
+                    child: Icon(
+                      LucideIcons300.x,
+                      size: DotSize.iconSmall,
+                      color: c.inkMuted,
+                    ),
+                  ),
+                ),
+              )
+            : null,
+        suffixIconConstraints: const BoxConstraints(
+          minHeight: DotSize.touchTarget,
+        ),
       ),
     );
 
-    return controller == null && onTap != null
-        ? Pressable(onTap: onTap, semanticLabel: hint, child: pill)
-        : pill;
+    if (onClear == null || controller == null) return field(false);
+    return ListenableBuilder(
+      listenable: controller!,
+      builder: (context, _) => field(controller!.text.isNotEmpty),
+    );
   }
 }

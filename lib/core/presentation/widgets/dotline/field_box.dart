@@ -18,7 +18,7 @@ class DotFieldBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Dotline.of(context);
     return Container(
-      constraints: const BoxConstraints(minHeight: DotSize.rowMin),
+      constraints: const BoxConstraints(minHeight: DotSize.touchTarget),
       padding: const EdgeInsets.symmetric(horizontal: inset),
       alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
