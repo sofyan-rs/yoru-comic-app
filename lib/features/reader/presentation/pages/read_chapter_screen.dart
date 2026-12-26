@@ -44,6 +44,7 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:yoru/features/source/presentation/widgets/source_error.dart';
 import 'package:yoru/core/source/comic_key.dart';
 import 'package:yoru/core/network/image_cache.dart';
+import 'package:yoru/features/reader/presentation/page_loads.dart';
 
 /// The page number the reader shows (1-based) for 0-based [page] of a
 /// chapter with [pageCount] pages; the end item shows the last page. 0 for a
@@ -60,10 +61,18 @@ class _Segment {
   final String slug;
   final ChapterContent content;
 
-  /// Pages load in batches, in order. Only pages below [loadLimit] may show
-  /// their image.
-  var loadLimit = 0;
-  final settled = <int>{};
+  /// Which pages may show their image, and the downloads of the rest.
+  late final loads = PageLoads(
+    pageCount: images.length,
+    // Download into the disk cache only; decoding happens when the page is
+    // shown, at screen width (see ChapterImg).
+    fetch: (page) => comicImageCache.getSingleFile(
+      images[page],
+      key: images[page],
+      // Same headers as ChapterImg: it shares this download.
+      headers: content.imageHeaders,
+    ),
+  );
 
   List<String> get images => content.images;
 }
@@ -225,9 +234,6 @@ class _ReadChapterViewState extends State<_ReadChapterView>
   )..addListener(() => _zoom.value = _zoomTween?.value ?? _zoom.value);
   Animation<Matrix4>? _zoomTween;
 
-  /// Pages load in batches of [_batch] (see [_Segment.loadLimit]).
-  static const _batch = 5;
-
   /// Chapters in the list, oldest first, and the one being read: the
   /// position, history, title and page meter are its.
   final _segments = <_Segment>[];
@@ -299,6 +305,9 @@ class _ReadChapterViewState extends State<_ReadChapterView>
     _lifecycle.dispose();
     _announceProgress();
     _itemPositions.itemPositions.removeListener(_onItemPositions);
+    for (final segment in _segments) {
+      segment.loads.stop();
+    }
     _pageController?.dispose();
     _zoomAnimation.dispose();
     _zoom.dispose();
@@ -585,65 +594,19 @@ class _ReadChapterViewState extends State<_ReadChapterView>
     _zoomAnimation.forward(from: 0);
   }
 
-  /// Starts loading a chapter's pages: every batch up to the page read (the
-  /// resumed one) at once, then one batch at a time.
+  /// Starts loading a chapter's pages, from the one read (the resumed one)
+  /// on; a chapter not reached yet from its start.
   void _startLoading(_Segment segment) {
-    final images = segment.images;
-    segment.loadLimit = 0;
-    segment.settled.clear();
-    if (identical(segment, _current)) _translateAhead(segment, _page.value);
+    final current = identical(segment, _current);
+    if (current) _translateAhead(segment, _page.value);
     // Downloaded pages are on the device; nothing to fetch.
     if (segment.content.isOffline) {
-      setState(() => segment.loadLimit = images.length);
-      return;
-    }
-    final from = identical(segment, _current) ? _page.value : 0;
-    do {
-      _loadNextBatch(segment);
-    } while (segment.loadLimit <= from + 1 &&
-        segment.loadLimit < images.length);
-  }
-
-  /// Opens the next [_batch] pages and fetches them in the background.
-  void _loadNextBatch(_Segment segment) {
-    final images = segment.images;
-    if (segment.loadLimit >= images.length) return;
-    final start = segment.loadLimit;
-    final end = (start + _batch).clamp(0, images.length);
-    setState(() => segment.loadLimit = end);
-    for (var i = start; i < end; i++) {
-      final page = i;
-      // Download into the disk cache only; decoding happens when the page
-      // is shown, at screen width (see ChapterImg).
-      comicImageCache
-          .getSingleFile(
-            images[page],
-            key: images[page],
-            // Same headers as ChapterImg: it shares this download.
-            headers: segment.content.imageHeaders,
-          )
-          .then((_) {}, onError: (_) {})
-          .whenComplete(() => _onPageSettled(segment, page));
+      segment.loads.openAll();
+    } else {
+      segment.loads.moveTo(current ? _page.value : 0, now: true);
     }
   }
 
-  /// A page finished loading (or failed). The next batch starts once the
-  /// current one has settled.
-  void _onPageSettled(_Segment segment, int page) {
-    if (!mounted) return;
-    segment.settled.add(page);
-    final limit = segment.loadLimit;
-    final batchDone = [
-      for (var i = (limit - _batch).clamp(0, limit); i < limit; i++) i,
-    ].every(segment.settled.contains);
-    // Stay about two batches ahead of the reader instead of fetching the
-    // whole chapter. A chapter not reached yet counts from its start.
-    final readerPage = identical(segment, _current) ? _page.value : 0;
-    if (batchDone && limit - readerPage < _batch * 2) _loadNextBatch(segment);
-  }
-
-  /// Reading close to the last opened page opens the next batch early;
-  /// close to the end of the list, the next chapter is fetched.
   /// Whether this comic's pages are translated (the menu's toggle).
   bool get _translating => translatedComics.contains(widget.comicSlug);
 
@@ -885,10 +848,12 @@ class _ReadChapterViewState extends State<_ReadChapterView>
   Timer? _translateTimer;
   static const _translateDelay = Duration(milliseconds: 700);
 
+  /// Pages around [page] load first from here on; close to the end of the
+  /// list, the next chapter is fetched.
   void _onPageReached(int page) {
     final segment = _current;
     if (segment == null) return;
-    if (page >= segment.loadLimit - 2) _loadNextBatch(segment);
+    segment.loads.moveTo(page);
     _translateTimer?.cancel();
     if (_translating) {
       _translateTimer = Timer(_translateDelay, () {
@@ -955,6 +920,9 @@ class _ReadChapterViewState extends State<_ReadChapterView>
     final shown = _itemPositions.itemPositions.value
         .where((p) => p.index == _indexOf(current, _page.value))
         .firstOrNull;
+    for (final segment in _segments) {
+      if (!identical(segment, current)) segment.loads.stop();
+    }
     setState(() {
       _segments
         ..clear()
@@ -1094,8 +1062,7 @@ class _ReadChapterViewState extends State<_ReadChapterView>
       content,
     ) {
       // Read from its end, upwards: each page loads as it comes on screen.
-      final segment = _Segment(slug, _linked(slug, content))
-        ..loadLimit = content.images.length;
+      final segment = _Segment(slug, _linked(slug, content))..loads.openAll();
       final shown = _itemPositions.itemPositions.value.where(
         (p) => p.index < _items.length && _items[p.index] is! _HeadItem,
       );
@@ -1163,6 +1130,7 @@ class _ReadChapterViewState extends State<_ReadChapterView>
   /// scrolling through every page between.
   void _jumpToPage(int page, int pageCount, ReadingDirection direction) {
     final target = page.clamp(0, pageCount - 1);
+    _current?.loads.moveTo(target, now: true);
     if (direction == ReadingDirection.vertical) {
       final current = _current;
       if (_itemScroll.isAttached && current != null) {
@@ -1334,6 +1302,9 @@ class _ReadChapterViewState extends State<_ReadChapterView>
                     widget.slug,
                     _linked(widget.slug, state.chapter),
                   );
+                  for (final old in _segments) {
+                    old.loads.stop();
+                  }
                   _segments
                     ..clear()
                     ..add(segment);
@@ -1612,21 +1583,24 @@ class _ReadChapterViewState extends State<_ReadChapterView>
             padding: EdgeInsets.only(
               bottom: settings.pageGap ? DotSpace.s2 : 0,
             ),
-            child: ChapterImg(
-              key: ValueKey(segment.images[page]),
-              chapterImage: segment.images[page],
-              isFile: segment.content.isOffline,
-              page: page + 1,
-              headers: segment.content.imageHeaders,
-              onOpenWeb: _openWebView,
-              load: page < segment.loadLimit,
-              fit: settings.pageFit,
-              fitHeight: height,
-              maxWidth: _pageWidth(settings),
-              translator: _translator(settings),
-              previousPage: page > 0 ? segment.images[page - 1] : null,
-              joinPrevious: true,
-              pageGap: settings.pageGap ? DotSpace.s2 : 0,
+            child: ListenableBuilder(
+              listenable: segment.loads,
+              builder: (context, _) => ChapterImg(
+                key: ValueKey(segment.images[page]),
+                chapterImage: segment.images[page],
+                isFile: segment.content.isOffline,
+                page: page + 1,
+                headers: segment.content.imageHeaders,
+                onOpenWeb: _openWebView,
+                load: segment.loads.isOpen(page),
+                fit: settings.pageFit,
+                fitHeight: height,
+                maxWidth: _pageWidth(settings),
+                translator: _translator(settings),
+                previousPage: page > 0 ? segment.images[page - 1] : null,
+                joinPrevious: true,
+                pageGap: settings.pageGap ? DotSpace.s2 : 0,
+              ),
             ),
           ),
         ),
@@ -1705,30 +1679,34 @@ class _ReadChapterViewState extends State<_ReadChapterView>
         ? MediaQuery.sizeOf(context).height
         : null;
 
+    final loads = _current!.loads;
+
     Widget image(int index, {Alignment alignment = Alignment.center}) =>
-        ChapterImg(
-          key: ValueKey(pages[index]),
-          chapterImage: pages[index],
-          isFile: chapter.isOffline,
-          page: index + 1,
-          headers: chapter.imageHeaders,
-          onOpenWeb: _openWebView,
-          load: index < (_current?.loadLimit ?? 0),
-          fit: fit,
-          fitHeight: fitHeight,
-          maxWidth: _pageWidth(settings),
-          alignment: alignment,
-          translator: _translator(settings),
-          previousPage: index > 0 ? pages[index - 1] : null,
-          plainPlaceholder: true,
+        ListenableBuilder(
+          listenable: loads,
+          builder: (context, _) => ChapterImg(
+            key: ValueKey(pages[index]),
+            chapterImage: pages[index],
+            isFile: chapter.isOffline,
+            page: index + 1,
+            headers: chapter.imageHeaders,
+            onOpenWeb: _openWebView,
+            load: loads.isOpen(index),
+            fit: fit,
+            fitHeight: fitHeight,
+            maxWidth: _pageWidth(settings),
+            alignment: alignment,
+            translator: _translator(settings),
+            previousPage: index > 0 ? pages[index - 1] : null,
+            plainPlaceholder: true,
+          ),
         );
 
     // Decodes the pages either side of the one shown, so a swipe slides in
     // a ready page instead of decoding it mid-animation.
     void precacheAround(int page) {
-      final limit = _current?.loadLimit ?? 0;
       for (final i in [page + 1, page + 2, page - 1]) {
-        if (i < 0 || i >= pages.length || i >= limit) continue;
+        if (i < 0 || i >= pages.length || !loads.isOpen(i)) continue;
         unawaited(
           precachePage(
             context,
