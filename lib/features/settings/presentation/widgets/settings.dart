@@ -11,6 +11,7 @@ import 'package:yoru/features/source/presentation/bloc/sources_cubit.dart';
 import 'package:yoru/features/sync/presentation/widgets/sync_section.dart';
 import 'package:yoru/features/download/presentation/bloc/download_cubit.dart';
 import 'package:yoru/features/download/presentation/pages/downloads_screen.dart';
+import 'package:yoru/features/translate/domain/entities/translator_config.dart';
 import 'package:yoru/features/translate/presentation/pages/translate_settings_screen.dart';
 import 'package:yoru/features/translate/presentation/pages/translation_storage_screen.dart';
 import 'package:yoru/features/update/presentation/bloc/update_cubit.dart';
@@ -57,6 +58,9 @@ class Settings extends StatelessWidget {
     );
     final translateLabel = context.select<SettingsCubit, String>(
       (s) => translateSettingLabel(s.state),
+    );
+    final translateReady = context.select<SettingsCubit, bool>(
+      (s) => TranslatorConfig.configured(s.state) != null,
     );
     final downloadedBytes = context.select<DownloadCubit, int>(
       (d) => d.state.totalBytes,
@@ -112,8 +116,11 @@ class Settings extends StatelessWidget {
               ListRow(
                 icon: LucideIcons300.languages,
                 title: AppText.t.translateStorage,
-                subtitle: AppText.t.translatePagesDescription,
-                value: translateLabel,
+                // Model names are too long for the value slot.
+                subtitle: translateReady
+                    ? translateLabel
+                    : AppText.t.translatePagesDescription,
+                value: translateReady ? null : translateLabel,
                 showChevron: true,
                 onTap: () => TranslationStorageScreen.open(context),
               ),
