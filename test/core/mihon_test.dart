@@ -13,6 +13,7 @@ import 'package:yoru/core/source/mihon_source.dart';
 import 'package:yoru/core/source/mihon_store.dart';
 import 'package:yoru/features/migration/domain/entities/mihon_backup.dart';
 import 'package:yoru/features/migration/domain/entities/mihon_import_plan.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,6 +45,30 @@ class FakeMihonHost implements MihonHost {
   @override
   Future<void> setCookies(Uri url, List<String> cookies) async =>
       this.cookies.add((url, cookies));
+}
+
+/// Serves [files] by URL; anything else is a 404.
+class _FakeFiles implements HttpClientAdapter {
+  _FakeFiles(this.files, {this.missing = 404});
+
+  final Map<String, List<int>> files;
+  final int missing;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final body = files['${options.uri}'];
+    return ResponseBody.fromBytes(
+      body ?? const [],
+      body == null ? missing : 200,
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
 
 const _dexEntry = {
@@ -299,6 +324,43 @@ void main() {
         'https://cdn.test/kiryuu.apk',
       );
       expect(meta.iconUrl, 'https://cdn.test/kiryuu.png');
+    });
+
+    test('reads index.pb when the repo has no repo.json', () async {
+      final dio = Dio()
+        ..httpClientAdapter = _FakeFiles({
+          'https://repo.test/raw/index.pb': store,
+        });
+      final url = MihonRepo.normalize('https://repo.test/raw/index.pb')!;
+      final repo = await MihonRepo.fetch(dio, url);
+      expect(repo.name, 'Keiyoushi');
+      final e = repo.extensions.single;
+      expect((e.id, e.signer, e.repoUrl), ('mihon-id_kiryuu', 'abc123', url));
+    });
+
+    test('a store without a key is refused, a server error is not hidden', () {
+      const url = 'https://repo.test/index.min.json';
+      final keyless = _field(101, _field(1, extension));
+      expect(
+        MihonRepo.fetch(
+          Dio()
+            ..httpClientAdapter = _FakeFiles({
+              'https://repo.test/index.pb': keyless,
+            }),
+          url,
+        ),
+        throwsFormatException,
+      );
+      expect(
+        MihonRepo.fetch(
+          Dio()
+            ..httpClientAdapter = _FakeFiles({
+              'https://repo.test/index.pb': store,
+            }, missing: 500),
+          url,
+        ),
+        throwsA(isA<DioException>()),
+      );
     });
 
     test('takes the jar on the desktops when the repo has one', () {

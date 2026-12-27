@@ -9,10 +9,12 @@ import 'package:dio/dio.dart';
 
 /// Mihon extension repos (e.g. Keiyoushi): a base URL with `repo.json`
 /// (`{meta: {name, signingKeyFingerprint}}`), `index.min.json` (one entry
-/// per extension), `apk/<file>` and `icon/<pkg>.png`. Stored by their
-/// `index.min.json` URL.
+/// per extension), `apk/<file>` and `icon/<pkg>.png`; or only the
+/// protobuf store `index.pb`. Stored by their `index.min.json` URL, even
+/// when the repo no longer has that file.
 abstract final class MihonRepo {
   static const indexFile = 'index.min.json';
+  static const storeFile = 'index.pb';
 
   static bool isRepoUrl(String url) =>
       Uri.tryParse(url.trim())?.path.endsWith(indexFile) ?? false;
@@ -25,8 +27,8 @@ abstract final class MihonRepo {
     if (uri == null || !uri.hasScheme) return null;
     final path = uri.path;
     if (path.endsWith(indexFile)) return uri.toString();
-    // repo.json, or the protobuf store (`index.pb`) that repo.json names
-    // as `index_v2`: both sit next to the index.
+    // repo.json, or the protobuf store (`index.pb`): both sit next to the
+    // index.
     if (path.endsWith('repo.json') || path.endsWith('.pb')) {
       return uri.resolve(indexFile).toString();
     }
@@ -36,40 +38,39 @@ abstract final class MihonRepo {
   }
 
   /// The repo's name and its extensions: from its `index_v2` store
-  /// (Mihon 0.20.1+, see [MihonStore]) when `repo.json` names one, else
-  /// from `index.min.json`. Refuses a repo without a signing key: the key is
+  /// (Mihon 0.20.1+, see [MihonStore]) when `repo.json` names one, from
+  /// `index.pb` when there is no `repo.json` (Keiyoushi since December
+  /// 2026), else from `index.min.json`. Refuses a repo without a signing key: the key is
   /// what keeps a swapped APK out.
   static Future<({String name, List<ExtensionMeta> extensions})> fetch(
     Dio dio,
     String indexUrl,
   ) async {
     final index = Uri.parse(indexUrl);
-    final res = await dio.get<String>(
-      index.resolve('repo.json').toString(),
-      options: Options(responseType: ResponseType.plain),
-    );
-    final repo = jsonDecode(res.data ?? '');
+    final Object? repo;
+    try {
+      final res = await dio.get<String>(
+        index.resolve('repo.json').toString(),
+        options: Options(responseType: ResponseType.plain),
+      );
+      repo = jsonDecode(res.data ?? '');
+    } on DioException catch (e) {
+      if (e.response?.statusCode != 404) rethrow;
+      return _fetchStore(dio, index.resolve(storeFile), repoUrl: indexUrl);
+    }
     final meta = repo is Map ? repo['meta'] : null;
     final name = meta is Map ? meta['name'] as String? : null;
-    var signer = meta is Map ? meta['signingKeyFingerprint'] as String? : null;
+    final signer = meta is Map
+        ? meta['signingKeyFingerprint'] as String?
+        : null;
     final v2 = repo is Map ? repo['index_v2'] : null;
     if (v2 is String && v2.isNotEmpty) {
-      final storeUrl = index.resolve(v2);
-      final store = MihonStore.parse(await _bytes(dio, storeUrl));
-      signer ??= store.signingKey;
-      var extensions = store.extensions;
-      if (extensions == null && store.listUrl != null) {
-        extensions = MihonStore.parseList(
-          await _bytes(dio, storeUrl.resolve(store.listUrl!)),
-        );
-      }
-      final key = _checkSigner(signer);
-      return (
-        name: name ?? index.host,
-        extensions: [
-          for (final e in extensions ?? const <StoreExtension>[])
-            ?fromStore(e, repoUrl: indexUrl, signer: key),
-        ],
+      return _fetchStore(
+        dio,
+        index.resolve(v2),
+        repoUrl: indexUrl,
+        name: name,
+        signer: signer,
       );
     }
     final key = _checkSigner(signer);
@@ -85,6 +86,32 @@ abstract final class MihonRepo {
         for (final e in entries)
           if (e is Map)
             ?entry(e.cast<String, dynamic>(), repoUrl: indexUrl, signer: key),
+      ],
+    );
+  }
+
+  /// The store at [storeUrl]; [name] and [signer] are what `repo.json` says,
+  /// the store's own without one.
+  static Future<({String name, List<ExtensionMeta> extensions})> _fetchStore(
+    Dio dio,
+    Uri storeUrl, {
+    required String repoUrl,
+    String? name,
+    String? signer,
+  }) async {
+    final store = MihonStore.parse(await _bytes(dio, storeUrl));
+    var extensions = store.extensions;
+    if (extensions == null && store.listUrl != null) {
+      extensions = MihonStore.parseList(
+        await _bytes(dio, storeUrl.resolve(store.listUrl!)),
+      );
+    }
+    final key = _checkSigner(signer ?? store.signingKey);
+    return (
+      name: name ?? store.name ?? storeUrl.host,
+      extensions: [
+        for (final e in extensions ?? const <StoreExtension>[])
+          ?fromStore(e, repoUrl: repoUrl, signer: key),
       ],
     );
   }

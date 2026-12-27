@@ -479,7 +479,7 @@ Details and chapters are separate `getMangaUpdate` calls, details first, one at 
 - **Settings:** `ConfigurableSource` screens are read with androidx.preference (`AndroidSettings`) and shown in a Dotline sheet (`mihon_settings_sheet.dart`); values stay in the extension's `source_<id>` SharedPreferences, not in backup or sync. The button shows only for extensions with a configurable source.
 - **Cloudflare:** `CloudflareInterceptor` solves automatic checks in a hidden WebView; one that needs the user becomes "Verify in WebView". Extensions and the app's WebViews share Android's `CookieManager`.
 
-**Repos.** Stored by their `index.min.json` URL (a pasted `repo.json` or base URL is normalised). `MihonRepo.fetch` reads `repo.json`: with `index_v2` (Mihon 0.20.1+) it reads that protobuf store (`mihon_store.dart`, gzipped or not, capped at 64 MB; `index.min.json` is then only an "update the app" stub), else the legacy `index.min.json` (APKs at `apk/<file>`, icons at `icon/<pkg>.png`).
+**Repos.** Stored by their `index.min.json` URL (a pasted `repo.json` or base URL is normalised). `MihonRepo.fetch` reads `repo.json`: with `index_v2` (Mihon 0.20.1+) it reads that protobuf store (`mihon_store.dart`, gzipped or not, capped at 64 MB; `index.min.json` is then only an "update the app" stub); when `repo.json` is a 404 it reads `index.pb` beside it, with the store's own name and key (Keiyoushi dropped both JSON files in December 2026); else the legacy `index.min.json` (APKs at `apk/<file>`, icons at `icon/<pkg>.png`).
 
 ```
 Store         { 1 name, 2 badge, 3 signingKey, 4 contact, 101 ExtensionList, 102 extensionListUrl }

@@ -50,7 +50,7 @@ More in [`screenshot/`](screenshot).
 
 Default repo: `https://yoru-ext.kurodev.org/index.json`. Public-source repo: `https://sofyan-rs.github.io/yoru-ext-public-source/index.json`. Add repos in More → Sources → Extensions → Extension repos, and only add ones you trust: extensions run code.
 
-Mihon repos work too (paste `index.min.json`, `repo.json` or the base URL); APKs only load when signed with the repo's key.
+Mihon repos work too (paste `index.pb`, `index.min.json`, `repo.json` or the base URL); APKs only load when signed with the repo's key.
 
 To write your own, start from [yoru-ext-public-source](https://github.com/sofyan-rs/yoru-ext-public-source).
 

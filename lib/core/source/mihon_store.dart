@@ -5,8 +5,9 @@ import 'dart:typed_data';
 import 'package:yoru/core/source/extension_meta.dart';
 
 /// Mihon 0.20.1+ "extension store" index (`index_v2` in a repo's
-/// `repo.json`): a protobuf message, often gzipped. The repo's
-/// `index.min.json` then only lists a stub asking to update the app.
+/// `repo.json`, or `index.pb` on its own): a protobuf message, often
+/// gzipped. An `index.min.json` beside it only lists a stub asking to
+/// update the app.
 ///
 /// ```
 /// Store     { 1 name, 2 badge, 3 signingKey, 4 contact,
@@ -22,15 +23,17 @@ import 'package:yoru/core/source/extension_meta.dart';
 ///
 /// Field numbers as SCANCORE reads them (src/extensions/Index.cpp).
 abstract final class MihonStore {
-  /// The store's signing key, its extensions (null when it links to a
+  /// The store's name and signing key, its extensions (null when it links to a
   /// list instead) and that link.
   static ({
+    String? name,
     String? signingKey,
     List<StoreExtension>? extensions,
     String? listUrl,
   })
   parse(List<int> data) {
     final bytes = _gunzip(data);
+    String? name;
     String? key;
     String? listUrl;
     List<StoreExtension>? extensions;
@@ -40,6 +43,8 @@ abstract final class MihonStore {
     final r = _Proto(bytes);
     while (r.next()) {
       switch (r.field) {
+        case 1:
+          name = r.text();
         case 3:
           key = r.text();
         case 101:
@@ -53,9 +58,19 @@ abstract final class MihonStore {
       }
     }
     if (!isStore) {
-      return (signingKey: null, extensions: _list(bytes), listUrl: null);
+      return (
+        name: null,
+        signingKey: null,
+        extensions: _list(bytes),
+        listUrl: null,
+      );
     }
-    return (signingKey: key, extensions: extensions, listUrl: listUrl);
+    return (
+      name: name,
+      signingKey: key,
+      extensions: extensions,
+      listUrl: listUrl,
+    );
   }
 
   /// An extension list on its own (a store's `extensionListUrl`).
