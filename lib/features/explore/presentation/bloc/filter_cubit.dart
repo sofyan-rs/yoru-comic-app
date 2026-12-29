@@ -7,10 +7,11 @@ import 'package:injectable/injectable.dart';
 class FilterCubit extends Cubit<ExploreFilter> {
   FilterCubit() : super(const ExploreFilter());
 
-  /// Another source: its filter groups differ, so filters and search reset.
+  /// Another source: its filter groups differ, so filters reset; the search
+  /// stays.
   void setSource(String source) {
     if (state.source == source) return;
-    emit(ExploreFilter(source: source));
+    emit(ExploreFilter(source: source, query: state.query));
   }
 
   /// Replaces every filter value; keeps the search.

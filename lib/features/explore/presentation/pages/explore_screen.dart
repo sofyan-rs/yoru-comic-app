@@ -158,11 +158,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  /// Another source was picked: its results from the top, without the old
-  /// search.
+  /// Another source was picked: its results from the top, for the same
+  /// search (a genre chip clears it).
   void _onSourceChanged(BuildContext context, ExploreFilter filter) {
-    _debounce?.cancel();
-    _query.text = filter.query;
+    if (_debounce?.isActive ?? false) {
+      // Typed just before the switch, not searched yet.
+      _debounce?.cancel();
+      context.read<FilterCubit>().setQuery(_query.text.trim());
+    } else if (_query.text.trim() != filter.query) {
+      _query.text = filter.query;
+    }
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
     _load();
   }
@@ -397,41 +402,47 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  List<Widget> _results(ComicListState state) => switch (state) {
-    ComicListLoaded(:final comics) when comics.isEmpty => [
-      SliverToBoxAdapter(
-        child: EmptyState(
-          icon: LucideIcons300.searchX,
-          title: AppText.t.comicNotFound,
-          message: _query.text.trim().isEmpty
-              ? AppText.t.comicNotFoundFilter
-              : AppText.t.comicNotFoundSearch,
+  List<Widget> _results(ComicListState state) {
+    final searched = _query.text.trim().isNotEmpty;
+    return switch (state) {
+      ComicListLoaded(:final comics) when comics.isEmpty => [
+        SliverToBoxAdapter(
+          child: EmptyState(
+            icon: LucideIcons300.searchX,
+            title: AppText.t.comicNotFound,
+            message: searched
+                ? AppText.t.comicNotFoundSearch
+                : AppText.t.comicNotFoundFilter,
+            // The search stays, so it can be tried in another source.
+            actionLabel: searched ? AppText.t.changeSource : null,
+            onAction: searched ? () => showSourcePicker(context) : null,
+          ),
         ),
-      ),
-    ],
-    ComicListLoaded(:final comics, :final isLoadMore) => [
-      ComicGridSliver(comics: comics),
-      LoadMoreSliver(visible: isLoadMore),
-    ],
-    ComicListNoInternet() => [
-      SliverToBoxAdapter(child: EmptyState.offline(onAction: _load)),
-    ],
-    ComicListError(:final message) => [
-      SliverToBoxAdapter(
-        child: SourceError(
-          message: message,
-          sourceId: context.read<SourcesCubit>().state.activeId,
-          onRetry: _load,
+      ],
+      ComicListLoaded(:final comics, :final isLoadMore) => [
+        ComicGridSliver(comics: comics),
+        LoadMoreSliver(visible: isLoadMore),
+      ],
+      ComicListNoInternet() => [
+        SliverToBoxAdapter(child: EmptyState.offline(onAction: _load)),
+      ],
+      ComicListError(:final message) => [
+        SliverToBoxAdapter(
+          child: SourceError(
+            message: message,
+            sourceId: context.read<SourcesCubit>().state.activeId,
+            onRetry: _load,
+          ),
         ),
-      ),
-    ],
-    ComicListInitial() || ComicListLoading() => [
-      const SliverToBoxAdapter(
-        child: Padding(
-          padding: EdgeInsets.all(DotSpace.s7),
-          child: Center(child: DotLoader()),
+      ],
+      ComicListInitial() || ComicListLoading() => [
+        const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.all(DotSpace.s7),
+            child: Center(child: DotLoader()),
+          ),
         ),
-      ),
-    ],
-  };
+      ],
+    };
+  }
 }

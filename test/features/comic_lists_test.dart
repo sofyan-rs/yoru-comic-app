@@ -201,7 +201,7 @@ void main() {
 
   group('FilterCubit', () {
     blocTest<FilterCubit, ExploreFilter>(
-      'setSource resets filters and search',
+      'setSource resets filters, keeps the search',
       build: FilterCubit.new,
       seed: () => const ExploreFilter(
         source: 'bacakomik',
@@ -211,7 +211,7 @@ void main() {
         query: 'solo',
       ),
       act: (cubit) => cubit.setSource('voratoon'),
-      expect: () => [const ExploreFilter(source: 'voratoon')],
+      expect: () => [const ExploreFilter(source: 'voratoon', query: 'solo')],
     );
 
     blocTest<FilterCubit, ExploreFilter>(
