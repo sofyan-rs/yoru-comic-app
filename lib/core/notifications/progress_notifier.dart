@@ -94,7 +94,7 @@ class LocalProgressNotifier implements ProgressNotifier {
       await _plugin.initialize(
         settings: InitializationSettings(
           android: const AndroidInitializationSettings(
-            '@mipmap/ic_launcher_monochrome',
+            '@drawable/ic_notification',
           ),
           // Asked below, on first use, not at start.
           iOS: DarwinInitializationSettings(

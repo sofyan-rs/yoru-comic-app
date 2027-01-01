@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><title>Yoru</title><desc>One colour: Android themed icon and iOS tinted. White is drawn, black is a hole.</desc>
+<g transform="translate(54 62) scale(1.16) translate(-54 -54)">
+<path d="M32.5 50C32.5 46 33.3 43 34.5 40.5L33.8 28.5C33.7 26 35.8 25.2 37.6 26.6L46 33.2C51 31.8 57 31.8 62 33.2L70.4 26.6C72.2 25.2 74.3 26 74.2 28.5L73.5 40.5C74.7 43 75.5 46 75.5 50C75.5 58 70 64 54 64C38 64 32.5 58 32.5 50Z" fill="#FFFFFF"/>
+<path d="M38 32L38.4 37.6L42.8 35.2ZM70 32L69.6 37.6L65.2 35.2Z" fill="#000000" stroke="#000000" stroke-width="1" stroke-linejoin="round"/>
+<path d="M39.6 48.6C41.2 43 48.2 43 49.8 48.6M58.2 48.6C59.8 43 66.8 43 68.4 48.6" stroke="#000000" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M52.3 49.6H55.7L54 51.5Z" fill="#000000" stroke="#000000" stroke-width="1.200" stroke-linejoin="round"/>
+<path d="M49.4 53.3C49.9 56 53.5 56 54 53.3C54.5 56 58.100 56 58.600 53.3" stroke="#000000" stroke-width="1.900" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-4 62.5C20 57 40 57 54 61.500C68 57 88 57 112 62.5V112H-4Z" fill="#FFFFFF" stroke="#000000" stroke-width="4.4"/>
+<path d="M-4 62.5C20 57 40 57 54 61.500C68 57 88 57 112 62.5V112H-4Z" fill="#FFFFFF"/>
+<path d="M54 61V112" stroke="#000000" stroke-width="2.200"/>
+<rect x="35.3" y="54.2" width="10.4" height="11.4" rx="5.2" fill="#FFFFFF" stroke="#000000" stroke-width="4.4"/>
+<rect x="35.3" y="54.2" width="10.4" height="11.4" rx="5.2" fill="#FFFFFF"/>
+<rect x="62.3" y="54.2" width="10.4" height="11.4" rx="5.2" fill="#FFFFFF" stroke="#000000" stroke-width="4.4"/>
+<rect x="62.3" y="54.2" width="10.4" height="11.4" rx="5.2" fill="#FFFFFF"/>
+<path d="M38.900 61.700V63.700M42.100 61.700V63.700M65.900 61.700V63.700M69.100 61.700V63.700" stroke="#000000" stroke-width="1.100" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

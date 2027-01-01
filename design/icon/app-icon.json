@@ -1,0 +1,11 @@
+{
+  "name": "Yoru",
+  "icon": "icon.svg",
+  "mono": "icon-mono.svg",
+  "desktopScale": 1,
+  "outputs": {
+    "android": { "res": "../../android/app/src/main/res", "name": "ic_launcher", "legacy": true },
+    "ios": { "appiconset": "../../ios/Runner/Assets.xcassets/AppIcon.appiconset" },
+    "windows": "../../windows/runner/resources/app_icon.ico"
+  }
+}

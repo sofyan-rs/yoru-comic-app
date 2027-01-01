@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><title>Yoru</title><desc>A happy black cat behind a comic, in front of a red moon.</desc>
+<defs>
+<radialGradient id="bg" cx=".5" cy=".3" r=".8">
+<stop offset="0" stop-color="#363636"/>
+<stop offset="1" stop-color="#1A1A1A"/>
+</radialGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#FFFFFF"/>
+<stop offset="1" stop-color="#CDCDCD"/>
+</linearGradient>
+<linearGradient id="k" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#454545"/>
+<stop offset="1" stop-color="#151515"/>
+</linearGradient>
+<linearGradient id="r" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#F4483F"/>
+<stop offset="1" stop-color="#C81914"/>
+</linearGradient>
+</defs>
+<g id="background">
+<rect width="108" height="108" fill="url(#bg)"/>
+</g>
+<g id="foreground" transform="translate(54 62) scale(1.16) translate(-54 -54)">
+<circle cx="54" cy="44" r="24.5" fill="url(#r)"/>
+<path d="M32.5 50C32.5 46 33.3 43 34.5 40.5L33.8 28.5C33.7 26 35.8 25.2 37.6 26.6L46 33.2C51 31.8 57 31.8 62 33.2L70.4 26.6C72.2 25.2 74.3 26 74.2 28.5L73.5 40.5C74.7 43 75.5 46 75.5 50C75.5 58 70 64 54 64C38 64 32.5 58 32.5 50Z" fill="url(#k)"/>
+<path d="M37.3 31L37.8 38L43.3 35Z" fill="#8C8C8C" stroke="#8C8C8C" stroke-width="1" stroke-linejoin="round"/>
+<path d="M70.7 31L70.2 38L64.7 35Z" fill="#8C8C8C" stroke="#8C8C8C" stroke-width="1" stroke-linejoin="round"/>
+<path d="M39.8 48.8C41.3 43.6 48.2 43.6 49.7 48.8M58.3 48.8C59.8 43.6 66.7 43.6 68.2 48.8" stroke="#FFFFFF" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<ellipse cx="38.3" cy="52.6" rx="2.9" ry="1.7" fill="#E0453D"/>
+<ellipse cx="69.7" cy="52.6" rx="2.9" ry="1.7" fill="#E0453D"/>
+<path d="M52.4 50.2H55.6L54 52Z" fill="#F4483F" stroke="#F4483F" stroke-width="1" stroke-linejoin="round"/>
+<path d="M49.6 53.8C50 56.3 53.6 56.3 54 53.8C54.4 56.3 58 56.3 58.4 53.8" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<path d="M0 60C20 55 40 55 54 60C68 55 88 55 108 60V75H0Z" fill="#9A9A9A"/>
+<path d="M0 63C20 57.5 40 57.5 54 62V108H0Z" fill="url(#w)"/>
+<path d="M108 63C88 57.5 68 57.5 54 62V108H108Z" fill="#D2D2D2"/>
+<rect x="35.5" y="54.5" width="10" height="10.5" rx="5" fill="#3A3A3A"/>
+<rect x="62.5" y="54.5" width="10" height="10.5" rx="5" fill="#2C2C2C"/>
+<path d="M39 61.3V63.6M42 61.3V63.6M66 61.3V63.6M69 61.3V63.6" stroke="#B0B0B0" stroke-width="0.9" stroke-linecap="round"/>
+</g>
+</svg>
