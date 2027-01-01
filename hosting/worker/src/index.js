@@ -102,6 +102,10 @@ export default {
   },
 };
 
+// In the icon URLs, as browsers keep the files for a week. Raise it when the
+// icon changes, so they fetch the new one.
+const ICON_VERSION = 2;
+
 // Favicon paths. /favicon.ico is asked for by browsers that ignore the
 // <link> tags; it is served as PNG, which they all read.
 const ICON_FILES = {
@@ -219,7 +223,7 @@ async function altStoreSource(origin) {
     identifier: `${PACKAGE}.source`,
     subtitle: 'Manga, manhwa and manhua reader',
     description,
-    iconURL: `${origin}/apple-touch-icon.png`,
+    iconURL: `${origin}/apple-touch-icon.png?v=${ICON_VERSION}`,
     website: `${origin}/`,
     sourceURL: `${origin}/altstore.json`,
     tintColor: '#E5211C',
@@ -230,7 +234,7 @@ async function altStoreSource(origin) {
         developerName: 'kurodev',
         subtitle: 'Manga, manhwa and manhua reader',
         localizedDescription: description,
-        iconURL: `${origin}/apple-touch-icon.png`,
+        iconURL: `${origin}/apple-touch-icon.png?v=${ICON_VERSION}`,
         tintColor: '#E5211C',
         category: 'entertainment',
         versions,
@@ -557,9 +561,9 @@ function head(title, extra = '') {
   return `<meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escape(title)}</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=${ICON_VERSION}">
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png?v=${ICON_VERSION}">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=${ICON_VERSION}">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f2">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -594,7 +598,7 @@ function icon(name) {
 function topBar() {
   return `<header class="top">
     <div class="wrap">
-      <a class="brand" href="/" aria-label="${APP_NAME} home"><span class="status"></span>${APP_NAME}</a>
+      <a class="brand" href="/" aria-label="${APP_NAME} home"><img src="/favicon-64.png?v=${ICON_VERSION}" width="24" height="24" alt="">${APP_NAME}</a>
       <nav class="label" aria-label="Main">
         <a href="${GITHUB}">GitHub ${icon('arrow-up-right')}</a>
       </nav>
@@ -1208,7 +1212,7 @@ export function homePage(origin, latest = null) {
 <body>
   <header class="top">
     <div class="wrap">
-      <a class="brand" href="/" aria-label="${APP_NAME} home"><span class="status"></span>${APP_NAME}</a>
+      <a class="brand" href="/" aria-label="${APP_NAME} home"><img src="/favicon-64.png?v=${ICON_VERSION}" width="24" height="24" alt="">${APP_NAME}</a>
       <nav class="label" aria-label="Main">
         <a class="hide-sm" href="#features">Features</a>
         <a class="hide-sm" href="#desktop">Desktop</a>

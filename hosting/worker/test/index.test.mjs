@@ -107,7 +107,7 @@ test('home page describes the app and links the privacy policy', async () => {
   assert.match(body, /<h1>Yoru<\/h1>/);
   assert.match(body, /href="\/privacy-policy"/);
   assert.match(body, /Google\s+Drive/);
-  assert.match(body, /<link rel="icon" type="image\/png" sizes="32x32" href="\/favicon-32.png">/);
+  assert.match(body, /<link rel="icon" type="image\/png" sizes="32x32" href="\/favicon-32\.png\?v=\d+">/);
 });
 
 test('home page tells search engines what the app is', async () => {
@@ -139,7 +139,7 @@ test('series pages are previews, not search results', async () => {
 });
 
 test('favicons are the app icon as PNG', async () => {
-  for (const path of ['/favicon.ico', '/favicon-32.png', '/favicon-64.png', '/apple-touch-icon.png']) {
+  for (const path of ['/favicon.ico', '/favicon-32.png', '/favicon-64.png', '/favicon-64.png?v=2', '/apple-touch-icon.png']) {
     const res = await get(path);
     assert.equal(res.status, 200, path);
     assert.equal(res.headers.get('Content-Type'), 'image/png', path);
